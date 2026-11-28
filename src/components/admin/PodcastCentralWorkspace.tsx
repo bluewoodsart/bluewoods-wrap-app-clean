@@ -121,7 +121,7 @@ export default function PodcastCentralWorkspace() {
           <div className="overflow-x-auto"><table className="w-full min-w-[630px] text-left text-sm">
             <thead><tr>{fields[section].map(key=><th key={key} className="border-b p-3 text-xs uppercase tracking-wide text-slate-500">{header[key]??key}</th>)}</tr></thead>
             <tbody>{current.map((row,i)=><tr key={String(row.id??i)} className="border-b last:border-0">
-              {fields[section].map(key=><td key={key} className="max-w-[300px] truncate p-3" title={showText(row[key])}>{key.endsWith('_at')||key==='due_at'?formatDate(row[key]):key==='amount_cents'&&typeof row[key]==='number'?('$'+(row[key] as number/100).toFixed(2)):showText(row[key])}</td>)}
+              {fields[section].map(key=><td key={key} className="max-w-[300px] truncate p-3" title={showText(row[key])}>{key.endsWith('_at')||key==='due_at'?formatDate(row[key]):key==='amount_cents'&&typeof row[key]==='number'?('$'+((row[key] as number)/100).toFixed(2)):showText(row[key])}</td>)}
             </tr>)}</tbody>
           </table></div>}
         {section==='stories'&&current.length>0&&<div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Full submitted story text stays in the database. Editing, moderation and publication approval controls will be added next.</div>}
