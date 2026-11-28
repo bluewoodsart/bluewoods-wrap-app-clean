@@ -49,6 +49,11 @@ const adamChannel = getBrandChannel('adam');
 const wesleyChannel = getBrandChannel('wesley');
 
 const RootRoute = ({ isPreviewMode }: { isPreviewMode: boolean }) => {
+  // Keep SlapWrapz's normal homepage intact; the podcast's own domain gets its landing page.
+  const hostname = window.location.hostname.toLowerCase();
+  if (hostname === 'genxyurstory.com' || hostname === 'www.genxyurstory.com') {
+    return <GenXYurStory />;
+  }
   return <Index isPreviewMode={isPreviewMode} />;
 };
 
