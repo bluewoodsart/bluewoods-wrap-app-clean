@@ -35,7 +35,7 @@ interface AdminUser {
 }
 
 const blueWoodsMarketingSections: BlueWoodsMarketingSectionId[] = [
-  'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts',
+  'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts', 'genx-yurstory',
   'content-calendar', 'marketing', 'lead-campaigns', 'email-leads', 'content', 'partnerships', 'events', 'tasks', 'files', 'settings'
 ];
 
@@ -447,7 +447,7 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="owner-marketing" className="mt-0">
-            <BlueWoodsMarketingWorkspace adminUserId={adminUser.id} initialSection={activeMarketingSection} onSectionChange={changeMarketingSection} />
+            <BlueWoodsMarketingWorkspace adminUserId={adminUser.id} initialSection={activeMarketingSection} onSectionChange={changeMarketingSection} canManagePodcast={adminUser.role === 'owner_admin'} />
           </TabsContent>
 
           {adminUser.role === 'owner_admin' && <TabsContent value="podcast" className="mt-0"><PodcastCentralWorkspace /></TabsContent>}
