@@ -28,6 +28,7 @@ import SeoExecutionBoard from '@/components/admin/SeoExecutionBoard';
 import ServicePageMediaManager from '@/components/admin/ServicePageMediaManager';
 import SocialChannelDirectory from '@/components/admin/SocialChannelDirectory';
 import PodcastCentral from '@/components/admin/PodcastCentral';
+import PodcastCentralWorkspace from '@/components/admin/PodcastCentralWorkspace';
 import BrandPortfolio from '@/components/admin/BrandPortfolio';
 import BannerLeadCampaignBoard from '@/components/admin/BannerLeadCampaignBoard';
 import MarketingProspectWorkspace from '@/components/admin/MarketingProspectWorkspace';
@@ -40,6 +41,7 @@ export type BlueWoodsMarketingSectionId =
   | 'website-seo'
   | 'social-media'
   | 'podcasts'
+  | 'genx-yurstory'
   | 'content-calendar'
   | 'marketing'
   | 'lead-campaigns'
@@ -69,6 +71,7 @@ const navigation: NavigationItem[] = [
   { id: 'website-seo', label: 'Websites & SEO', icon: Search },
   { id: 'social-media', label: 'Social Media', icon: Share2 },
   { id: 'podcasts', label: 'Podcast Central', icon: Mic2 },
+  { id: 'genx-yurstory', label: 'GenX YurStory', icon: Mic2 },
   { id: 'content-calendar', label: 'Content Calendar', icon: CalendarDays },
   { id: 'marketing', label: 'Marketing & Branding', icon: Megaphone },
   { id: 'lead-campaigns', label: 'Lead Campaigns', icon: BadgeCheck },
@@ -371,7 +374,7 @@ const workspaceSections: Record<Exclude<SectionId, 'marketing'>, { eyebrow: stri
   }
 };
 
-const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', adminUserId, onSectionChange }: { initialSection?: SectionId; adminUserId: string; onSectionChange?: (section: SectionId) => void }) => {
+const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', adminUserId, onSectionChange, canManagePodcast = false }: { initialSection?: SectionId; adminUserId: string; onSectionChange?: (section: SectionId) => void; canManagePodcast?: boolean }) => {
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
 
   useEffect(() => {
@@ -390,6 +393,17 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
         title="Blue Woods Marketing & Branding"
         description="The company-level workspace for Blue Woods Brands, SlapWrapz, lead campaigns, creative assets, sales materials, and growth marketing. Client workspaces remain separate under Clients."
       />
+{canManagePodcast && <Card className="overflow-hidden border-rose-200 shadow-sm">
+        <div className="bg-gradient-to-r from-slate-950 via-[#21111b] to-[#591a27] p-6 text-white">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-rose-300">BWB podcast network · Dedicated show</p>
+          <h3 className="mt-3 text-3xl font-black italic tracking-tight">Gen<span className="text-red-500">X</span> YurStory</h3>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200">Collect real Gen X stories, manage guests and episodes, grow your email audience, and prepare the weekly story vote. All connected to the shared BWB Podcast Central.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button onClick={() => selectSection('genx-yurstory')} className="bg-red-600 text-white hover:bg-red-500"><Mic2 className="mr-2 h-4 w-4" />Open GenX show backend</Button>
+            <Button variant="outline" asChild className="border-white/30 bg-white/10 text-white hover:bg-white hover:text-slate-950"><Link to="/genx-yurstory"><ExternalLink className="mr-2 h-4 w-4" />View public page</Link></Button>
+          </div>
+        </div>
+      </Card>}
 <Card className="border-cyan-200"><CardContent className="flex flex-wrap items-center justify-between gap-4 p-5"><div><h3 className="font-bold">Email &amp; Lead Research</h3><p className="text-sm text-slate-600">Print prospects, social profiles, research playbooks, and saved outreach drafts.</p></div><Button onClick={() => selectSection('email-leads')}>Open leads &amp; skill</Button></CardContent></Card>
       <div className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
         <Card className="overflow-hidden border-cyan-200 shadow-sm">
@@ -465,6 +479,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
   const renderSection = () => {
     if (activeSection === 'email-leads') return <MarketingProspectWorkspace />;
     if (activeSection === 'marketing') return renderMarketing();
+    if (activeSection === 'genx-yurstory') return canManagePodcast ? <PodcastCentralWorkspace /> : <p className="rounded-xl border border-slate-200 p-5 text-slate-700">GenX YurStory requires owner access.</p>;
     const section = workspaceSections[activeSection];
     if (activeSection === 'website-seo') {
       return (
@@ -512,7 +527,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
       return (
         <div className="space-y-5">
           <SectionTitle eyebrow={section.eyebrow} title={section.title} description={section.description} />
-          <PodcastCentral adminUserId={adminUserId} onOpenSocial={() => selectSection('social-media')} onOpenCalendar={() => selectSection('content-calendar')} />
+          <PodcastCentral adminUserId={adminUserId} onOpenSocial={() => selectSection('social-media')} onOpenCalendar={() => selectSection('content-calendar')} onOpenGenX={canManagePodcast ? () => selectSection('genx-yurstory') : undefined} />
         </div>
       );
     }
@@ -576,7 +591,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
             </CardHeader>
             <CardContent className="p-2">
               <div className="flex gap-2 overflow-x-auto pb-2 xl:block xl:space-y-1 xl:overflow-visible xl:pb-0">
-                {navigation.map((item) => {
+                {navigation.filter((item) => item.id !== 'genx-yurstory' || canManagePodcast).map((item) => {
                   const Icon = item.icon;
                   const selected = activeSection === item.id;
                   return (
