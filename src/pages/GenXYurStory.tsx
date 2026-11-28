@@ -1,0 +1,153 @@
+import { FormEvent, useState } from "react";
+import { ArrowRight, Clapperboard, Headphones, Mail, Mic2, Play, Radio, Send, Trophy, Vote } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+
+type Status = "idle" | "saving" | "success" | "error";
+const promoVideo = import.meta.env.VITE_GENX_PROMO_VIDEO_URL as string | undefined;
+
+export default function GenXYurStory() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [storyTitle, setStoryTitle] = useState("");
+  const [story, setStory] = useState("");
+  const [permission, setPermission] = useState(false);
+  const [newsletter, setNewsletter] = useState(true);
+  const [submitStatus, setSubmitStatus] = useState<Status>("idle");
+  const [submitError, setSubmitError] = useState("");
+  const [fanEmail, setFanEmail] = useState("");
+  const [fanStatus, setFanStatus] = useState<Status>("idle");
+  const [fanError, setFanError] = useState("");
+
+  async function submitStory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!permission || !name.trim() || !email.trim() || !storyTitle.trim() || story.trim().length < 40) return;
+    setSubmitStatus("saving");
+    setSubmitError("");
+    const { error } = await supabase.from("genx_story_submissions").insert({
+      name: name.trim(), email: email.trim(), title: storyTitle.trim(),
+      story: story.trim(), allow_contact: true, subscribe_newsletter: newsletter,
+      status: "pending"
+    });
+    if (error) {
+      setSubmitError("Your story was not saved. Please try again later.");
+      setSubmitStatus("error");
+    } else {
+      setSubmitStatus("success");
+      setName(""); setEmail(""); setStoryTitle(""); setStory(""); setPermission(false);
+    }
+  }
+
+  async function joinList(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!fanEmail.trim()) return;
+    setFanStatus("saving");
+    setFanError("");
+    const { error } = await supabase.from("genx_email_subscribers").insert({ email: fanEmail.trim(), source: "genx-yurstory-landing" });
+    if (error) {
+      setFanError("Signup could not be saved. Please try again later.");
+      setFanStatus("error");
+    } else {
+      setFanStatus("success");
+      setFanEmail("");
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#0a090d] text-[#f5efe5] selection:bg-[#ed3c35] selection:text-white">
+      <div className="pointer-events-none fixed inset-0 opacity-[0.10]" style={{ backgroundImage: "repeating-linear-gradient(0deg, transparent 0px, transparent 3px, #fff 4px, transparent 5px)" }} />
+      <div className="relative">
+        <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-6 sm:px-8">
+          <a href="#top" className="font-black italic tracking-[-0.07em] text-3xl sm:text-4xl" aria-label="GenX YurStory home">GEN<span className="text-[#ed3832]">X</span><span className="ml-2 text-base tracking-[-0.06em] sm:text-xl">YURSTORY</span></a>
+          <nav className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider sm:gap-6 sm:text-sm" aria-label="Page navigation">
+            <a href="#story" className="hover:text-[#ff625b]">Tell your story</a>
+            <a href="#vote" className="hover:text-[#ff625b]">Weekly vote</a>
+          </nav>
+        </header>
+
+        <section id="top" className="relative overflow-hidden border-y border-white/10">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(237,56,50,.23),transparent_35%),radial-gradient(circle_at_85%_80%,rgba(120,50,190,.18),transparent_36%)]" />
+          <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 lg:grid-cols-[1.13fr_1fr] lg:items-center lg:gap-16 lg:py-20">
+            <div>
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#ed3832]/40 bg-[#ed3832]/10 px-4 py-2 text-xs font-extrabold uppercase tracking-[.22em] text-[#ff8a83]"><Radio size={15} /> The podcast • Your stories</div>
+              <h1 className="max-w-2xl text-[clamp(3.5rem,8vw,7rem)] font-black italic uppercase leading-[.86] tracking-[-.085em]">
+                WE WANT<br /><span className="text-[#ed3832]">YOUR</span><br />STORY.
+              </h1>
+              <p className="mt-7 max-w-xl text-lg leading-relaxed text-white/75 sm:text-xl">The wild ones. The hard ones. The hilarious ones. The lessons we learned the long way. Gen X has stories the next generation needs to hear.</p>
+              <p className="mt-4 max-w-lg text-lg font-black italic text-[#ff9f62]">We lived it. We survived it. Now let's pass it on.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href="#story" className="inline-flex items-center gap-2 rounded-md bg-[#ed3832] px-7 py-4 text-sm font-black uppercase tracking-wide text-white transition hover:bg-[#ff564f]">Submit your story <ArrowRight size={18}/></a>
+                <a href="#vote" className="inline-flex items-center gap-2 rounded-md border border-white/30 px-6 py-4 text-sm font-black uppercase tracking-wide hover:bg-white/10">How voting works <Vote size={18}/></a>
+              </div>
+            </div>
+            <div className="relative">
+              <div className="absolute -inset-3 rotate-2 rounded-xl border border-[#f59e52]/25" />
+              <div className="relative aspect-video overflow-hidden rounded-xl border border-white/20 bg-[#17131a] shadow-2xl shadow-black/70">
+                {promoVideo ? (
+                  <video className="h-full w-full object-cover" controls playsInline preload="metadata" src={promoVideo} aria-label="GenX YurStory podcast trailer" />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-4 bg-[radial-gradient(circle_at_50%_50%,#54212e_0%,#19121a_47%,#09080d_100%)] p-7 text-center">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#ff8d65] bg-[#ed3832]/20"><Play size={32} fill="currentColor" /></div>
+                    <div className="text-3xl font-black italic tracking-tighter">GEN<span className="text-[#ed3832]">X</span> YURSTORY</div>
+                    <p className="text-sm uppercase tracking-[.22em] text-white/60">Show trailer coming soon</p>
+                  </div>
+                )}
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-[.15em] text-white/50"><span>Music • Movies • Memories</span><span>Unfiltered Gen X</span></div>
+            </div>
+          </div>
+        </section>
+
+        <div className="border-b border-white/10 bg-[#161116] py-4 text-center text-xs font-black uppercase tracking-[.22em] text-[#ffb26e] sm:text-sm">No perfect stories. No polished scripts. Just real life.</div>
+
+        <section id="story" className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[.75fr_1.25fr] lg:gap-20 lg:py-24">
+          <div>
+            <p className="mb-4 text-sm font-black uppercase tracking-[.25em] text-[#ff8a83]">01 / Your moment</p>
+            <h2 className="text-5xl font-black italic uppercase leading-none tracking-tight sm:text-6xl">EVERY LEGEND<br />HAS A STORY.</h2>
+            <p className="mt-6 max-w-sm text-lg text-white/65">Tell us what happened and what you learned. We'll review submissions and reach out about possible podcast features.</p>
+            <div className="mt-9 space-y-5 text-sm font-semibold text-white/70">
+              <p className="flex items-center gap-3"><Mic2 className="text-[#ed3832]" /> Real people. Real experiences.</p>
+              <p className="flex items-center gap-3"><Clapperboard className="text-[#ed3832]" /> Your memories of life, music, movies and more.</p>
+              <p className="flex items-center gap-3"><Headphones className="text-[#ed3832]" /> Stories worth passing on.</p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/15 bg-[#19151a] p-6 shadow-xl sm:p-9">
+            <h3 className="text-2xl font-black uppercase italic">Pitch us your story</h3>
+            <p className="mt-2 text-sm text-white/55">We only need a short introduction to start. Nothing goes public automatically.</p>
+            {submitStatus === "success" ? <div role="status" className="mt-7 rounded-md border border-emerald-600/50 bg-emerald-900/20 p-5 text-emerald-200">Story received. If selected, we'll contact you by email.</div> : null}
+            <form onSubmit={submitStory} className="mt-7 grid gap-5">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="text-sm font-bold">Your name<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="What should we call you?" className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /></label>
+                <label className="text-sm font-bold">Email address<input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /></label>
+              </div>
+              <label className="text-sm font-bold">Your story's headline<input required maxLength={140} value={storyTitle} onChange={e=>setStoryTitle(e.target.value)} placeholder="The summer that changed everything..." className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /></label>
+              <label className="text-sm font-bold">Tell us what happened<textarea required minLength={40} maxLength={8000} rows={6} value={story} onChange={e=>setStory(e.target.value)} placeholder="Set the scene, tell us the moment, and what you learned..." className="mt-2 w-full resize-y rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /><span className="mt-1 block text-right text-xs font-normal text-white/45">{story.length} / 8000 characters (minimum 40)</span></label>
+              <label className="flex items-start gap-3 text-sm text-white/70"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} required className="mt-1 accent-[#ed3832]" /><span>I agree to be contacted about my submission. I understand my story may be reviewed by the show team, and will not be published without separate approval.</span></label>
+              <label className="flex items-start gap-3 text-sm text-white/70"><input type="checkbox" checked={newsletter} onChange={e=>setNewsletter(e.target.checked)} className="mt-1 accent-[#ed3832]" /><span>Email me episode updates, featured stories and voting announcements. I can unsubscribe.</span></label>
+              {submitStatus === "error" && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
+              <button disabled={submitStatus === "saving" || !permission} type="submit" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ed3832] px-6 py-4 font-black uppercase tracking-wide text-white transition enabled:hover:bg-[#ff554f] disabled:cursor-not-allowed disabled:opacity-50">{submitStatus === "saving" ? "Sending..." : "Send my story"}<Send size={18}/></button>
+              <p className="text-xs text-white/40">Do not include sensitive information about other people without their permission.</p>
+            </form>
+          </div>
+        </section>
+
+        <section id="vote" className="border-y border-white/10 bg-[#21151b]">
+          <div className="mx-auto grid max-w-7xl gap-9 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1fr] lg:items-center lg:py-20">
+            <div><p className="mb-3 text-sm font-black uppercase tracking-[.25em] text-[#ff8a83]">02 / The community decides</p><h2 className="text-5xl font-black uppercase italic leading-none tracking-tight sm:text-6xl">WHO WINS<br /><span className="text-[#ed3832]">THIS WEEK?</span></h2><p className="mt-5 max-w-lg text-lg text-white/70">Each week, we'll share a shortlist of approved stories. The community votes for the one they most want to hear on the show.</p></div>
+            <div className="rounded-xl border border-[#f08e6e]/30 bg-[#110e13] p-9 text-center"><Trophy className="mx-auto mb-5 text-[#ff9a54]" size={48}/><h3 className="text-3xl font-black uppercase italic">First vote coming soon</h3><p className="mx-auto mt-3 max-w-sm text-white/60">We haven't opened voting yet. Join the email list below to know when the first stories are ready.</p><a href="#join" className="mt-6 inline-flex items-center gap-2 border-b border-[#ff8a83] pb-1 font-black uppercase text-[#ff8a83]">Get the announcement <ArrowRight size={17}/></a></div>
+          </div>
+        </section>
+
+        <section id="join" className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
+          <Mail className="mx-auto mb-5 text-[#ed3832]" size={36}/><h2 className="text-4xl font-black uppercase italic tracking-tight sm:text-5xl">DON'T MISS A STORY.</h2><p className="mx-auto mt-4 max-w-xl text-white/65">Get the new episodes, weekly finalists and voting announcements. No noise, just Gen X stories worth hearing.</p>
+          <form onSubmit={joinList} className="mx-auto mt-8 flex max-w-xl flex-col gap-3 sm:flex-row">
+            <label htmlFor="genx-email" className="sr-only">Email address</label><input id="genx-email" required type="email" maxLength={254} value={fanEmail} onChange={e=>setFanEmail(e.target.value)} placeholder="Your email address" className="min-w-0 flex-1 rounded-md border border-white/25 bg-[#211b22] p-4 text-white outline-none focus:border-[#ed3832]"/><button disabled={fanStatus === "saving"} className="rounded-md bg-[#ed3832] px-8 py-4 font-black uppercase text-white hover:bg-[#ff554f] disabled:opacity-50">{fanStatus==="saving" ? "Joining..." : "Join the list"}</button>
+          </form>
+          {fanStatus==="success" && <p role="status" className="mt-4 text-emerald-300">You're on the list.</p>}
+          {fanStatus==="error" && <p role="alert" className="mt-4 text-red-300">{fanError}</p>}
+          <p className="mt-4 text-xs text-white/40">By joining, you agree to receive GenX YurStory updates. Unsubscribe anytime.</p>
+        </section>
+        <footer className="border-t border-white/10 px-5 py-8 text-center text-xs uppercase tracking-widest text-white/40">© {new Date().getFullYear()} GenX YurStory · Built on the Blue Woods Brands platform</footer>
+      </div>
+    </main>
+  );
+}

@@ -22,6 +22,7 @@ import { clearClientAuthStorage, isClientForceLoggedOut, markClientForceLoggedOu
 import AdminStatus from './AdminStatus';
 import StickerStoreSettings from '@/components/admin/StickerStoreSettings';
 import MyProjects from '@/components/admin/MyProjects';
+import PodcastCentralWorkspace from '@/components/admin/PodcastCentralWorkspace';
 
 interface AdminUser {
   id: string;
@@ -34,7 +35,7 @@ interface AdminUser {
 }
 
 const blueWoodsMarketingSections: BlueWoodsMarketingSectionId[] = [
-  'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts',
+  'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts', 'genx-yurstory',
   'content-calendar', 'marketing', 'lead-campaigns', 'email-leads', 'content', 'partnerships', 'events', 'tasks', 'files', 'settings'
 ];
 
@@ -273,7 +274,7 @@ const Admin = () => {
   const activeMarketingSection: BlueWoodsMarketingSectionId = blueWoodsMarketingSections.includes(requestedMarketingSection as BlueWoodsMarketingSectionId)
     ? requestedMarketingSection as BlueWoodsMarketingSectionId
     : 'master-front-end';
-  const activeTab = requestedTab === 'projects' && adminUser.role === 'owner_admin' ? 'projects' : requestedTab === 'stickers' && adminUser.role === 'owner_admin' ? 'stickers' : requestedTab === 'marketing'
+  const activeTab = requestedTab === 'projects' && adminUser.role === 'owner_admin' ? 'projects' : requestedTab === 'stickers' && adminUser.role === 'owner_admin' ? 'stickers' : requestedTab === 'podcast' && adminUser.role === 'owner_admin' ? 'podcast' : requestedTab === 'marketing'
     ? 'owner-marketing'
     : requestedTab === 'clients'
     ? 'clients'
@@ -295,7 +296,7 @@ const Admin = () => {
 
   const changeAdminTab = (nextTab: string) => {
     const nextParams = new URLSearchParams(location.search);
-    const tabValue = nextTab === 'projects' ? 'projects' : nextTab === 'stickers' ? 'stickers' : nextTab === 'owner-marketing'
+    const tabValue = nextTab === 'projects' ? 'projects' : nextTab === 'stickers' ? 'stickers' : nextTab === 'podcast' ? 'podcast' : nextTab === 'owner-marketing'
       ? 'marketing'
       : nextTab === 'clients'
       ? 'clients'
@@ -387,6 +388,9 @@ const Admin = () => {
               <Button variant="outline" onClick={() => openOwnerDestination('marketing')} className={`justify-start border-white/20 hover:bg-white hover:text-slate-950 ${activeTab === 'owner-marketing' ? 'bg-white text-slate-950' : 'bg-white/10 text-white'}`}>
                 <Megaphone className="mr-2 h-4 w-4" />Marketing
               </Button>
+              <Button variant="outline" onClick={() => openOwnerDestination('podcast')} className={`justify-start border-white/20 hover:bg-white hover:text-slate-950 ${activeTab === 'podcast' ? 'bg-white text-slate-950' : 'bg-white/10 text-white'}`}>
+                <BriefcaseBusiness className="mr-2 h-4 w-4" />Podcast Central
+              </Button>
               <Button variant="outline" onClick={() => openOwnerDestination('networking')} className="justify-start border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950">
                 <Network className="mr-2 h-4 w-4" />Networking
               </Button>
@@ -410,6 +414,7 @@ const Admin = () => {
               {/* Video Instructions is archived: its direct route and records remain available for restoration. */}
               <TabsTrigger value="quote-requests" className="min-h-11 min-w-max flex-1 px-3">Quote Requests</TabsTrigger>
               <TabsTrigger value="rep-onboarding" className="min-h-11 min-w-max flex-1 px-3">Reps</TabsTrigger>
+              {adminUser.role === 'owner_admin' && <TabsTrigger value="podcast" className="min-h-11 min-w-max flex-1 px-3">Podcast Central</TabsTrigger>}
               {adminUser.role === 'owner_admin' && <TabsTrigger value="stickers" className="min-h-11 min-w-max flex-1 px-3">Sticker Store</TabsTrigger>}
               <TabsTrigger value="production" className="min-h-11 min-w-max flex-1 px-3">Production</TabsTrigger>
               <TabsTrigger value="networking" className="min-h-11 min-w-max flex-1 px-3">Networking</TabsTrigger>
@@ -442,9 +447,10 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="owner-marketing" className="mt-0">
-            <BlueWoodsMarketingWorkspace adminUserId={adminUser.id} initialSection={activeMarketingSection} onSectionChange={changeMarketingSection} />
+            <BlueWoodsMarketingWorkspace adminUserId={adminUser.id} initialSection={activeMarketingSection} onSectionChange={changeMarketingSection} canManagePodcast={adminUser.role === 'owner_admin'} />
           </TabsContent>
 
+          {adminUser.role === 'owner_admin' && <TabsContent value="podcast" className="mt-0"><PodcastCentralWorkspace /></TabsContent>}
           {adminUser.role === 'owner_admin' && <TabsContent value="stickers" className="mt-0"><StickerStoreSettings /></TabsContent>}
           <TabsContent value="staff-feed" className="mt-0">
             <StaffFeed />

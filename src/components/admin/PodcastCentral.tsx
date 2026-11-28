@@ -64,6 +64,14 @@ export interface PodcastIdea {
 
 const shows: PodcastShow[] = [
   {
+    key: 'genx-yurstory',
+    name: 'GenX YurStory',
+    owner: 'Blue Woods Brands · Podcast Central',
+    description: 'Collect and preserve real Gen X stories, invite guests, develop episodes, build an audience, and prepare weekly story voting.',
+    status: 'foundation',
+    accent: 'border-rose-200 bg-rose-50',
+  },
+  {
     key: 'breakout',
     name: 'BWB Breakout',
     owner: 'Blue Woods Brands',
@@ -137,7 +145,7 @@ const ideaStatusStyles: Record<PodcastIdea['status'], string> = {
   launched: 'border-emerald-200 bg-emerald-50 text-emerald-800',
 };
 
-const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUserId: string; onOpenSocial: () => void; onOpenCalendar: () => void }) => {
+const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar, onOpenGenX }: { adminUserId: string; onOpenSocial: () => void; onOpenCalendar: () => void; onOpenGenX?: () => void }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assets, setAssets] = useState<PodcastAsset[]>([]);
   const [loadingAssets, setLoadingAssets] = useState(true);
@@ -382,7 +390,7 @@ const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUs
                     <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${status.className}`}>{status.label}</span>
                   </div>
                   <p className="mt-3 text-sm leading-6 text-slate-700">{show.description}</p>
-                  <Button className="mt-4 w-full" variant="outline" onClick={() => setSelectedShowKey(show.key)}><Mic2 className="mr-2 h-4 w-4" />Open podcast studio</Button>
+                  <Button className="mt-4 w-full" variant="outline" onClick={() => show.key === 'genx-yurstory' && onOpenGenX ? onOpenGenX() : setSelectedShowKey(show.key)}><Mic2 className="mr-2 h-4 w-4" />{show.key === 'genx-yurstory' && onOpenGenX ? 'Open GenX show backend' : 'Open podcast studio'}</Button>
                 </CardContent>
               </Card>
             );
