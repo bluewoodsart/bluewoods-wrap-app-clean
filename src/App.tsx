@@ -33,6 +33,7 @@ import FullWrapQuoteFlow from "./components/FullWrapQuoteFlow";
 import WheelersTowingLanding from "./pages/WheelersTowingLanding";
 import ZoeWelcome from "./pages/ZoeWelcome";
 import MusicBingo from "./pages/MusicBingo";
+import GenXYurStory from "./pages/GenXYurStory";
 import RepPageIdeaPreview from "./pages/RepPageIdeaPreview";
 import { WrapOrderAPI } from "@/components/WrapOrderAPI";
 import { StorageBucketAPI } from "@/components/StorageBucketAPI";
@@ -119,6 +120,7 @@ const App = () => {
               <Route path="/zoe" element={<ZoeWelcome />} />
               <Route path="/zoe/login" element={<ZoeWelcome />} />
               <Route path="/music-bingo" element={<MusicBingo />} />
+              <Route path="/genx-yurstory" element={<GenXYurStory />} />
               <Route path="/wraps" element={<LegacyQuickQuoteRoute />} />
               <Route path="/wraps/full" element={<FullWrapQuoteFlow />} />
               <Route path="/quick-quote" element={<LegacyQuickQuoteRoute />} />
