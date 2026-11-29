@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
+import GenXVoterPanel from './GenXVoterPanel';
 
 type Story = {
   id: string; name: string; email: string; title: string; story: string;
@@ -122,6 +123,7 @@ export default function GenXStoryInbox() {
         <Button type="button" variant="outline" disabled={page === 0} onClick={() => setPage((n) => n - 1)}>Previous</Button>
         <Button type="button" variant="outline" disabled={!more} onClick={() => setPage((n) => n + 1)}>Next</Button>
       </nav>}
+      <GenXVoterPanel />
     </section>
   );
 }
