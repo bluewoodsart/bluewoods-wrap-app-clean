@@ -9,6 +9,7 @@ interface Project {
   description: string;
   liveUrl: string | null;
   backend?: string;
+  backendLabel?: string;
   note: string;
   initials: string;
   platform: string;
@@ -17,6 +18,17 @@ interface Project {
 // Curated directory: keep unverified backend URLs empty rather than guessing routes.
 // Update this inventory when a project is built, published, or its backend is verified.
 const projects: Project[] = [
+  {
+    id: 'appgprj_6b0b65448a8c8191a4edad5afe0f57c9',
+    name: 'GenX YurStory',
+    liveUrl: 'https://genx-yurstory.bluewoodsart.chatgpt.site',
+    description: 'Gen X podcast, public story submissions, and private recordings.',
+    backend: '/admin?tab=marketing&section=genx-yurstory',
+    backendLabel: 'Open Story Inbox',
+    note: 'Owner Admin only. Read submitted stories and play their recordings in BWB.',
+    initials: 'GX',
+    platform: 'BWB / ChatGPT Sites',
+  },
   {
     "id": "slapwrapz",
     "name": "SlapWrapz",
@@ -211,7 +223,7 @@ export default function MyProjects() {
               <p className="text-xs leading-5 text-slate-500">{project.note}</p>
               <div className="mt-auto flex flex-wrap gap-2 pt-2">
                 {project.liveUrl ? <Button asChild variant="outline" size="sm"><a href={project.liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${project.name} website in a new tab`}><ExternalLink aria-hidden="true" className="mr-2 h-4 w-4" />Live website</a></Button> : <Button variant="outline" size="sm" disabled>Not published</Button>}
-                {project.backend ? <Button asChild size="sm">{project.backend.startsWith('https://') ? <a href={project.backend} target="_blank" rel="noopener noreferrer" aria-label={`Open ${project.name} backend in a new tab`}><ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />Open backend</a> : <Link to={project.backend} aria-label={`Open ${project.name} backend`}><ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />Open backend</Link>}</Button> : <Button size="sm" disabled>Backend link needed</Button>}
+                {project.backend ? <Button asChild size="sm">{project.backend.startsWith('https://') ? <a href={project.backend} target="_blank" rel="noopener noreferrer" aria-label={`Open ${project.name} backend in a new tab`}><ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />Open backend</a> : <Link to={project.backend} aria-label={project.backendLabel ? `${project.backendLabel} for ${project.name}` : `Open ${project.name} backend`}><ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />{project.backendLabel ?? 'Open backend'}</Link>}</Button> : <Button size="sm" disabled>Backend link needed</Button>}
               </div>
             </div>
           </article>
