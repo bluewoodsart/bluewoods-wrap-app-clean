@@ -23,7 +23,7 @@ const projects: Project[] = [
     name: 'GenX YurStory',
     liveUrl: 'https://genx-yurstory.bluewoodsart.chatgpt.site',
     description: 'Gen X podcast, public story submissions, and private recordings.',
-    backend: '/admin?tab=marketing&section=genx-yurstory',
+    backend: '/admin?tab=projects&project=genx-yurstory',
     backendLabel: 'Open Story Inbox',
     note: 'Owner Admin only. Read submitted stories and play their recordings in BWB.',
     initials: 'GX',
