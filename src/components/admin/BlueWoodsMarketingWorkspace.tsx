@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import SeoExecutionBoard from '@/components/admin/SeoExecutionBoard';
 import ServicePageMediaManager from '@/components/admin/ServicePageMediaManager';
 import SocialChannelDirectory from '@/components/admin/SocialChannelDirectory';
+import GenXStoryInbox from '@/components/admin/GenXStoryInbox';
 import PodcastCentral from '@/components/admin/PodcastCentral';
 import BrandPortfolio from '@/components/admin/BrandPortfolio';
 import BannerLeadCampaignBoard from '@/components/admin/BannerLeadCampaignBoard';
@@ -40,6 +41,7 @@ export type BlueWoodsMarketingSectionId =
   | 'website-seo'
   | 'social-media'
   | 'podcasts'
+  | 'genx-yurstory'
   | 'content-calendar'
   | 'marketing'
   | 'lead-campaigns'
@@ -69,6 +71,7 @@ const navigation: NavigationItem[] = [
   { id: 'website-seo', label: 'Websites & SEO', icon: Search },
   { id: 'social-media', label: 'Social Media', icon: Share2 },
   { id: 'podcasts', label: 'Podcast Central', icon: Mic2 },
+  { id: 'genx-yurstory', label: 'GenX YurStory', icon: Mic2 },
   { id: 'content-calendar', label: 'Content Calendar', icon: CalendarDays },
   { id: 'marketing', label: 'Marketing & Branding', icon: Megaphone },
   { id: 'lead-campaigns', label: 'Lead Campaigns', icon: BadgeCheck },
@@ -320,6 +323,7 @@ const workspaceSections: Record<Exclude<SectionId, 'marketing'>, { eyebrow: stri
     description: 'Build Blue Woods podcast brands, recurring series, episodes, production workflows, channel connections, assets, distribution, and analytics in one place.',
     items: []
   },
+  'genx-yurstory': { eyebrow: 'Private show workspace', title: 'GenX YurStory', description: 'Review stories and recordings.', items: [] },
   'content-calendar': {
     eyebrow: 'Publishing rhythm',
     title: 'Content Calendar',
@@ -371,7 +375,7 @@ const workspaceSections: Record<Exclude<SectionId, 'marketing'>, { eyebrow: stri
   }
 };
 
-const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', adminUserId, onSectionChange }: { initialSection?: SectionId; adminUserId: string; onSectionChange?: (section: SectionId) => void }) => {
+const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', adminUserId, onSectionChange, canReviewGenX = false }: { initialSection?: SectionId; adminUserId: string; onSectionChange?: (section: SectionId) => void; canReviewGenX?: boolean }) => {
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
 
   useEffect(() => {
@@ -463,6 +467,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
   );
 
   const renderSection = () => {
+    if (activeSection === 'genx-yurstory') return canReviewGenX ? <GenXStoryInbox /> : <p>GenX YurStory requires Owner Admin access.</p>;
     if (activeSection === 'email-leads') return <MarketingProspectWorkspace />;
     if (activeSection === 'marketing') return renderMarketing();
     const section = workspaceSections[activeSection];
@@ -512,6 +517,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
       return (
         <div className="space-y-5">
           <SectionTitle eyebrow={section.eyebrow} title={section.title} description={section.description} />
+          {canReviewGenX && <Button onClick={() => selectSection('genx-yurstory')}>Open GenX Story Inbox</Button>}
           <PodcastCentral adminUserId={adminUserId} onOpenSocial={() => selectSection('social-media')} onOpenCalendar={() => selectSection('content-calendar')} />
         </div>
       );
@@ -576,7 +582,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
             </CardHeader>
             <CardContent className="p-2">
               <div className="flex gap-2 overflow-x-auto pb-2 xl:block xl:space-y-1 xl:overflow-visible xl:pb-0">
-                {navigation.map((item) => {
+                {navigation.filter(({ id }) => id !== 'genx-yurstory' || canReviewGenX).map((item) => {
                   const Icon = item.icon;
                   const selected = activeSection === item.id;
                   return (
