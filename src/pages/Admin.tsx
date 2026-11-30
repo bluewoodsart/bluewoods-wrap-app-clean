@@ -1,3 +1,4 @@
+import PhillyBrandWorkspace from '@/components/admin/PhillyBrandWorkspace';
 import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
@@ -436,7 +437,7 @@ const Admin = () => {
           </div>
 
           {adminUser.role === 'owner_admin' && <TabsContent value="projects" className="mt-0">
-            {selectedProject === 'genx-yurstory' ? <div className="space-y-4">
+            {selectedProject === 'philly-me-up' ? <PhillyBrandWorkspace /> : selectedProject === 'genx-yurstory' ? <div className="space-y-4">
               <Button asChild variant="outline"><Link to="/admin?tab=projects">Back to My Projects</Link></Button>
               <GenXStoryInbox />
             </div> : <MyProjects />}
