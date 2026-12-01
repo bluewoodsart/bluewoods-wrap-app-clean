@@ -59,6 +59,7 @@ export default function GenXYurStory() {
         <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-6 sm:px-8">
           <a href="#top" className="font-black italic tracking-[-0.07em] text-3xl sm:text-4xl" aria-label="GenX YurStory home">GEN<span className="text-[#ed3832]">X</span><span className="ml-2 text-base tracking-[-0.06em] sm:text-xl">YURSTORY</span></a>
           <nav className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider sm:gap-6 sm:text-sm" aria-label="Page navigation">
+            <a href="#series" className="hover:text-[#ff625b]">The shows</a>
             <a href="#story" className="hover:text-[#ff625b]">Tell your story</a>
             <a href="#vote" className="hover:text-[#ff625b]">Weekly vote</a>
           </nav>
@@ -98,6 +99,63 @@ export default function GenXYurStory() {
         </section>
 
         <div className="border-b border-white/10 bg-[#161116] py-4 text-center text-xs font-black uppercase tracking-[.22em] text-[#ffb26e] sm:text-sm">No perfect stories. No polished scripts. Just real life.</div>
+
+        <section id="series" className="relative border-b border-white/10 bg-[#100e14] px-5 py-16 sm:px-8 lg:py-20">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="mb-3 text-xs font-black uppercase tracking-[.25em] text-[#ff8b71]">The GenX YurStory network</p>
+                <h2 className="text-4xl font-black uppercase italic tracking-tight sm:text-5xl">EXPLORE THE <span className="text-[#f0443b]">SHOWS.</span></h2>
+                <p className="mt-3 max-w-2xl text-base text-white/65">One generation. An entire universe of stories. Each series gets its own look, its own questions, and a place to collect your memories.</p>
+              </div>
+              <a href="#story" className="inline-flex shrink-0 items-center gap-2 self-start border-b border-[#f0443b] pb-2 text-sm font-black uppercase tracking-wide text-white hover:text-[#ff8b71]">Be part of a show <ArrowRight size={16}/></a>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <article className="group overflow-hidden rounded-xl border border-white/20 bg-black shadow-2xl shadow-black/50">
+                <div className="relative aspect-video overflow-hidden bg-black">
+                  <img src="/genx-zone-title-card.svg" alt="The GenX Zone — Where is Generation X? Classic black-and-white science-fiction starfield title card." className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
+                  <span className="absolute bottom-3 left-3 rounded border border-white/40 bg-black/80 px-2 py-1 text-[10px] font-black uppercase tracking-[.16em] text-white">Series concept 01</span>
+                </div>
+                <div className="p-6">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-[#f8a28a]">The strange side of our generation</p>
+                  <h3 className="text-2xl font-black tracking-tight">THE GENX ZONE</h3>
+                  <p className="mt-3 min-h-24 text-sm leading-6 text-white/65">A retro science-fiction-inspired anthology of the strange, funny, eerie, and hard-to-believe moments Gen X lived through. What happened to our generation—and what do those stories mean today?</p>
+                  <a href="#story" className="mt-5 inline-flex items-center gap-2 text-sm font-black uppercase tracking-wide text-[#ff867c] hover:text-white">Tell us your GenX Zone story <ArrowRight size={16}/></a>
+                </div>
+              </article>
+
+              <article className="overflow-hidden rounded-xl border border-white/10 bg-[#1c1722]">
+                <div className="flex aspect-video flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_35%_25%,#824226_0%,#31202d_45%,#131017_100%)] px-7 text-center">
+                  <Headphones size={43} className="mb-4 text-[#f5a56b]"/>
+                  <span className="text-2xl font-black italic tracking-tight sm:text-3xl">SOUNDTRACK<br/><span className="text-[#f5a56b]">OF OUR LIVES</span></span>
+                  <span className="mt-3 text-[10px] font-black uppercase tracking-[.25em] text-white/55">Future series concept</span>
+                </div>
+                <div className="p-6">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-[#f8a28a]">Music and memories</p>
+                  <h3 className="text-2xl font-black tracking-tight">THE SONGS WE CARRIED</h3>
+                  <p className="mt-3 text-sm leading-6 text-white/65">Records, mixtapes, radio and concerts—and the moments that made a song impossible to forget.</p>
+                  <a href="#story" className="mt-5 inline-flex items-center gap-2 text-sm font-black uppercase tracking-wide text-[#ff867c] hover:text-white">Share a memory <ArrowRight size={16}/></a>
+                </div>
+              </article>
+
+              <article className="overflow-hidden rounded-xl border border-white/10 bg-[#1c1722]">
+                <div className="flex aspect-video flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_60%_20%,#63304b_0%,#29213b_44%,#0e101b_100%)] px-7 text-center">
+                  <Clapperboard size={43} className="mb-4 text-[#ed9ec2]"/>
+                  <span className="text-2xl font-black italic tracking-tight sm:text-3xl">MORE STORIES.<br/><span className="text-[#ed9ec2]">MORE WORLDS.</span></span>
+                  <span className="mt-3 text-[10px] font-black uppercase tracking-[.25em] text-white/55">Additional placards coming</span>
+                </div>
+                <div className="p-6">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-[#ed9ec2]">More series to come</p>
+                  <h3 className="text-2xl font-black tracking-tight">WHAT'S YOUR STORY?</h3>
+                  <p className="mt-3 text-sm leading-6 text-white/65">We'll add new series cards as the show grows. Your submissions can help shape what comes next.</p>
+                  <a href="#story" className="mt-5 inline-flex items-center gap-2 text-sm font-black uppercase tracking-wide text-[#ff867c] hover:text-white">Suggest a story <ArrowRight size={16}/></a>
+                </div>
+              </article>
+            </div>
+            <p className="mt-5 text-xs text-white/40">The GenX Zone and additional series are developing concepts. No episodes or audience voting are being represented as live.</p>
+          </div>
+        </section>
 
         <section id="story" className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[.75fr_1.25fr] lg:gap-20 lg:py-24">
           <div>
