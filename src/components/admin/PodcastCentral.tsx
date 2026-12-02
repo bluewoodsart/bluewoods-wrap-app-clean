@@ -64,6 +64,14 @@ export interface PodcastIdea {
 
 const shows: PodcastShow[] = [
   {
+    key: 'genx-yurstory',
+    name: 'GenX YurStory',
+    owner: 'Blue Woods Brands',
+    description: 'Real Gen X experiences and lessons worth passing on. Collect story pitches, develop guests and episodes, and prepare the community story vote. Featuring The GenX Zone series.',
+    status: 'foundation',
+    accent: 'border-rose-300 bg-rose-50',
+  },
+  {
     key: 'breakout',
     name: 'BWB Breakout',
     owner: 'Blue Woods Brands',
@@ -152,6 +160,7 @@ const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUs
   const [newIdeaConnections, setNewIdeaConnections] = useState('');
   const [newIdeaTargetDate, setNewIdeaTargetDate] = useState('');
   const [selectedShowKey, setSelectedShowKey] = useState<string | null>(null);
+  const [newIdeaShowKey, setNewIdeaShowKey] = useState('breakout');
 
   const loadAssets = async () => {
     setLoadingAssets(true);
@@ -218,7 +227,7 @@ const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUs
     const { error } = await supabase.from('bwb_podcast_ideas').insert({
       title,
       concept,
-      show_key: 'breakout',
+      show_key: newIdeaShowKey,
       related_initiatives: newIdeaConnections.split(',').map((item) => item.trim()).filter(Boolean),
       status: 'idea',
       priority: 'standard',
@@ -398,6 +407,13 @@ const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUs
         <Card className="border-amber-200 bg-amber-50/40 shadow-sm">
           <CardContent className="grid gap-4 p-4 lg:grid-cols-[.8fr_1.2fr]">
             <div className="space-y-3">
+              <div>
+                <Label htmlFor="podcast-idea-show">Show</Label>
+                <select id="podcast-idea-show" value={newIdeaShowKey} onChange={(event) => setNewIdeaShowKey(event.target.value)}
+                  className="mt-1 flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                  {shows.map((show) => <option value={show.key} key={show.key}>{show.name}</option>)}
+                </select>
+              </div>
               <div><Label htmlFor="podcast-idea-title">Idea title</Label><Input id="podcast-idea-title" className="mt-1 bg-white" value={newIdeaTitle} onChange={(event) => setNewIdeaTitle(event.target.value)} placeholder="New show, episode, series, or event" /></div>
               <div><Label htmlFor="podcast-idea-connections">Connected plans</Label><Input id="podcast-idea-connections" className="mt-1 bg-white" value={newIdeaConnections} onChange={(event) => setNewIdeaConnections(event.target.value)} placeholder="DJ West, service companies, Boomer app..." /></div>
               <div><Label htmlFor="podcast-idea-date">Target date</Label><Input id="podcast-idea-date" type="date" className="mt-1 bg-white" value={newIdeaTargetDate} onChange={(event) => setNewIdeaTargetDate(event.target.value)} /></div>
@@ -418,7 +434,7 @@ const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUs
               <Card key={idea.id} className={`shadow-sm ${idea.priority === 'flagship' ? 'border-cyan-300 bg-cyan-50/40' : idea.target_date ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'}`}>
                 <CardContent className="p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div><p className="text-xs font-black uppercase tracking-wide text-slate-500">{idea.priority === 'flagship' ? 'Flagship' : idea.show_key === 'breakout' ? 'BWB Breakout' : idea.show_key ? idea.show_key.replace(/-/g, ' ') : 'Podcast Central'}</p><h4 className="mt-1 text-lg font-black text-slate-950">{idea.title}</h4></div>
+                    <div><p className="text-xs font-black uppercase tracking-wide text-slate-500">{idea.priority === 'flagship' ? 'Flagship' : idea.show_key === 'breakout' ? 'BWB Breakout' : idea.show_key === 'genx-yurstory' ? 'GenX YurStory' : idea.show_key ? idea.show_key.replace(/-/g, ' ') : 'Podcast Central'}</p><h4 className="mt-1 text-lg font-black text-slate-950">{idea.title}</h4></div>
                     <span className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${ideaStatusStyles[idea.status]}`}>{idea.status}</span>
                   </div>
                   <p className="mt-3 text-sm leading-6 text-slate-700">{idea.concept}</p>
