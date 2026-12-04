@@ -12,7 +12,7 @@ const entry = buildSync({
       import Studio from './src/components/admin/PodcastShowStudio';
       export { youtubeVideoId } from './src/components/admin/PodcastReleasePrep';
       export const render = (show, permitted, ideas = []) => renderToStaticMarkup(
-        <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} onOpenSocial={() => {}} />
+        <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} />
       );
     `,
     loader: 'tsx',
@@ -33,7 +33,7 @@ new Function('require', 'module', 'exports', entry)(require, compiled, compiled.
 const { render, youtubeVideoId } = compiled.exports;
 const genx = {
   key: 'genx-yurstory', name: 'GenX YurStory', owner: 'Blue Woods Brands',
-  description: 'Test', website: 'https://genxyurstory.com/', intake: { source: 'genx-story-inbox' },
+  description: 'Test', youtubeChannel: { handle: '@Genxyurstory', url: 'https://www.youtube.com/@Genxyurstory' }, website: 'https://genxyurstory.com/', intake: { source: 'genx-story-inbox' },
 };
 
 test('GenX owner sees the public website and private inbox in one studio', () => {
@@ -44,6 +44,7 @@ test('GenX owner sees the public website and private inbox in one studio', () =>
   assert.match(html, /Refresh stories/);
   assert.doesNotMatch(html, /Sample ballot|name="voter-panel"/);
   assert.match(html, /Build next episode/);
+  assert.match(html, /href="https:\/\/www.youtube.com\/@Genxyurstory"/);
 });
 
 test('a staff viewer does not mount the private inbox', () => {

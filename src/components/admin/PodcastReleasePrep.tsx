@@ -25,7 +25,7 @@ export function youtubeVideoId(value: string): string | null {
   } catch { return null; }
 }
 
-export default function PodcastReleasePrep({ ideaId, onOpenSocial }: { ideaId: string; onOpenSocial: () => void }) {
+export default function PodcastReleasePrep({ ideaId, youtubeHandle }: { ideaId: string; youtubeHandle?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const folder = `episodes/${ideaId}`;
   const [files, setFiles] = useState<FinalVideo[]>([]);
@@ -160,7 +160,7 @@ export default function PodcastReleasePrep({ ideaId, onOpenSocial }: { ideaId: s
         {playback && <div className="space-y-2"><video className="max-h-80 w-full bg-slate-950" src={playback} controls playsInline preload="metadata" aria-label="Finished video preview" /><a href={playback} target="_blank" rel="noreferrer" className="text-sm underline">Open video file</a></div>}
         {selectedAvailable && <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
           <p className="font-semibold">YouTube handoff</p>
-          <p className="text-sm text-slate-700">Upload the selected file in YouTube Studio yourself. Paste its watch link here when it’s ready to share.</p>
+          <p className="text-sm text-slate-700">Upload the selected file in YouTube Studio yourself. {youtubeHandle ? `Confirm you’re signed in to ${youtubeHandle} first.` : 'Confirm the correct channel first.'} Paste its watch link here when it’s ready to share.</p>
           <div className="flex flex-wrap gap-2">
             {download
               ? <Button variant="outline" asChild><a href={download}>Download selected video</a></Button>
@@ -178,11 +178,10 @@ export default function PodcastReleasePrep({ ideaId, onOpenSocial }: { ideaId: s
         </div>}
         {readyLink && <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
           <p className="font-semibold">Social handoff</p>
-          <p className="text-sm text-slate-700">Confirm the YouTube link works signed out before sharing. Automatic publishing isn’t connected.</p>
+          <p className="text-sm text-slate-700">Confirm the YouTube link works signed out before sharing. Social publishing isn’t connected for this show. Use only its approved social profiles.</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" asChild><a href={readyLink} target="_blank" rel="noreferrer">Open watch link</a></Button>
             <Button type="button" variant="outline" onClick={() => void navigator.clipboard.writeText(readyLink).then(() => setNotice('Watch link copied.')).catch(() => setError('Couldn’t copy the link. Open it and copy from the address bar.'))}>Copy watch link</Button>
-            <Button type="button" variant="outline" onClick={onOpenSocial}>Open social channels</Button>
           </div>
         </div>}
         {notice && <p role="status" className="text-sm text-emerald-800">{notice}</p>}
