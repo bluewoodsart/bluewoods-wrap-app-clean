@@ -21,6 +21,7 @@ import type { PodcastIdea, PodcastShow } from './PodcastCentral';
 import PodcastIdeaMedia from './PodcastIdeaMedia';
 import GenXStoryInbox from './GenXStoryInbox';
 import PodcastReleasePrep from './PodcastReleasePrep';
+import PodcastRecordingRoom from './PodcastRecordingRoom';
 
 const formatTargetDate = (targetDate: string) => new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -128,13 +129,7 @@ const PodcastShowStudio = ({
             </Card>
           )}
 
-          <Card className="border-violet-200 bg-violet-50/50 shadow-sm">
-            <CardHeader><CardTitle className="flex items-center gap-2"><Mic2 className="h-5 w-5 text-violet-700" />Recording room</CardTitle></CardHeader>
-            <CardContent>
-              <p className="text-sm leading-6 text-slate-700">Use Riverside for remote interviews, separate guest tracks, transcripts, editing, and social clips. Field stories can still be recorded on location and uploaded to their episode folder here.</p>
-              <Button className="mt-4 w-full" variant="outline" asChild><a href="https://riverside.com/home" target="_blank" rel="noreferrer">Open Riverside <ExternalLink className="ml-2 h-4 w-4" /></a></Button>
-            </CardContent>
-          </Card>
+          <PodcastRecordingRoom key={show.key} />
 
           <Card className="border-slate-200 shadow-sm">
             <CardHeader><CardTitle className="flex items-center gap-2"><Settings2 className="h-5 w-5 text-cyan-700" />Show setup</CardTitle></CardHeader>

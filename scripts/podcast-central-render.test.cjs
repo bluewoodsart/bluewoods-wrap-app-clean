@@ -10,6 +10,7 @@ const entry = buildSync({
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import Studio from './src/components/admin/PodcastShowStudio';
+      export { recordingExtension } from './src/components/admin/PodcastRecordingRoom';
       export { youtubeVideoId } from './src/components/admin/PodcastReleasePrep';
       export const render = (show, permitted, ideas = []) => renderToStaticMarkup(
         <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} />
@@ -30,7 +31,7 @@ const entry = buildSync({
 }).outputFiles[0].text;
 const compiled = { exports: {} };
 new Function('require', 'module', 'exports', entry)(require, compiled, compiled.exports);
-const { render, youtubeVideoId } = compiled.exports;
+const { render, youtubeVideoId, recordingExtension } = compiled.exports;
 const genx = {
   key: 'genx-yurstory', name: 'GenX YurStory', owner: 'Blue Woods Brands',
   description: 'Test', youtubeChannel: { handle: '@Genxyurstory', url: 'https://www.youtube.com/@Genxyurstory' }, website: 'https://genxyurstory.com/', intake: { source: 'genx-story-inbox' },
@@ -75,4 +76,19 @@ test('YouTube intake accepts exact supported hosts and canonical video ids only'
   for (const invalid of ['https://youtube.com.example/watch?v=abcdefghijk', 'https://youtube.com@other.example/watch?v=abcdefghijk', 'https://youtu.be/short', 'http://youtu.be/abcdefghijk']) {
     assert.equal(youtubeVideoId(invalid), null);
   }
+});
+
+test('the show studio uses a BWB recording room without a Riverside dependency', () => {
+  const html = render(genx, true);
+  assert.match(html, /BWB Recording Room/);
+  assert.match(html, /Record audio/);
+  assert.match(html, /Record video/);
+  assert.doesNotMatch(html, /riverside/i);
+});
+
+test('browser recordings use the correct extension for audio and video', () => {
+  assert.equal(recordingExtension('audio/mp4', 'audio'), 'm4a');
+  assert.equal(recordingExtension('video/mp4', 'video'), 'mp4');
+  assert.equal(recordingExtension('audio/ogg;codecs=opus', 'audio'), 'ogg');
+  assert.equal(recordingExtension('video/webm;codecs=vp8,opus', 'video'), 'webm');
 });
