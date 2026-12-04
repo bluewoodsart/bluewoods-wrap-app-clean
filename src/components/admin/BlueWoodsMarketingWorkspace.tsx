@@ -371,7 +371,7 @@ const workspaceSections: Record<Exclude<SectionId, 'marketing'>, { eyebrow: stri
   }
 };
 
-const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', adminUserId, onSectionChange }: { initialSection?: SectionId; adminUserId: string; onSectionChange?: (section: SectionId) => void }) => {
+const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', adminUserId, canReviewPodcastSubmissions, onSectionChange }: { initialSection?: SectionId; adminUserId: string; canReviewPodcastSubmissions: boolean; onSectionChange?: (section: SectionId) => void }) => {
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
 
   useEffect(() => {
@@ -512,7 +512,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
       return (
         <div className="space-y-5">
           <SectionTitle eyebrow={section.eyebrow} title={section.title} description={section.description} />
-          <PodcastCentral adminUserId={adminUserId} onOpenSocial={() => selectSection('social-media')} onOpenCalendar={() => selectSection('content-calendar')} />
+          <PodcastCentral adminUserId={adminUserId} canReviewSubmissions={canReviewPodcastSubmissions} onOpenSocial={() => selectSection('social-media')} onOpenCalendar={() => selectSection('content-calendar')} />
         </div>
       );
     }
