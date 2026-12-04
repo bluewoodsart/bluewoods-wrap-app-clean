@@ -41,14 +41,13 @@ const setupForShow = (show: PodcastShow) => [
 ];
 
 const PodcastShowStudio = ({
-  show, ideas, canReviewSubmissions, onBack, onStartIdea, onOpenSocial,
+  show, ideas, canReviewSubmissions, onBack, onStartIdea,
 }: {
   show: PodcastShow;
   ideas: PodcastIdea[];
   canReviewSubmissions: boolean;
   onBack: () => void;
   onStartIdea: () => void;
-  onOpenSocial: () => void;
 }) => {
   const setup = setupForShow(show);
   const showInbox = canReviewSubmissions && show.intake?.source === 'genx-story-inbox';
@@ -110,7 +109,7 @@ const PodcastShowStudio = ({
                     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black text-slate-950">{idea.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black uppercase text-slate-600">{idea.status}</span></div><p className="mt-1 text-sm leading-6 text-slate-600">{idea.concept}</p>{idea.target_date && <p className="mt-2 flex items-center gap-1 text-xs font-black text-amber-800"><CalendarDays className="h-3.5 w-3.5" />Target {formatTargetDate(idea.target_date)}</p>}</div>
                   </div>
                   <PodcastIdeaMedia ideaId={idea.id} ideaTitle={idea.title} />
-                  {canReviewSubmissions && <PodcastReleasePrep ideaId={idea.id} onOpenSocial={onOpenSocial} />}
+                  {canReviewSubmissions && <PodcastReleasePrep ideaId={idea.id} youtubeHandle={show.youtubeChannel?.handle} />}
                 </div>
               ))}
             </CardContent>
@@ -157,7 +156,9 @@ const PodcastShowStudio = ({
                 { label: 'Spotify', icon: Headphones },
                 { label: 'Apple Podcasts', icon: Rss },
                 { label: 'Social clips', icon: Share2 },
-              ].map(({ label, icon: Icon }) => <div key={label} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5"><span className="flex items-center gap-2 text-sm font-black text-slate-800"><Icon className="h-4 w-4" />{label}</span><span className="text-[10px] font-black uppercase text-slate-400">Connect</span></div>)}
+              ].map(({ label, icon: Icon }) => <div key={label} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5"><span className="flex items-center gap-2 text-sm font-black text-slate-800"><Icon className="h-4 w-4" />{label}</span>{label === 'YouTube' && show.youtubeChannel
+                ? <a href={show.youtubeChannel.url} target="_blank" rel="noreferrer" className="text-xs font-bold text-cyan-800 underline">{show.youtubeChannel.handle}</a>
+                : <span className="text-[10px] font-black uppercase text-slate-400">Not connected</span>}</div>)}
             </CardContent>
           </Card>
         </aside>

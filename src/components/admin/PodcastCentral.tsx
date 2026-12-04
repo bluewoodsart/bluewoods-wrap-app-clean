@@ -42,6 +42,7 @@ export interface PodcastShow {
   status: ShowStatus;
   accent: string;
   website?: string;
+  youtubeChannel?: { handle: string; url: string };
   intake?: { source: 'genx-story-inbox' };
 }
 
@@ -74,6 +75,7 @@ const shows: PodcastShow[] = [
     status: 'foundation',
     accent: 'border-rose-300 bg-rose-50',
     website: 'https://genxyurstory.com/',
+    youtubeChannel: { handle: '@Genxyurstory', url: 'https://www.youtube.com/@Genxyurstory' },
     intake: { source: 'genx-story-inbox' },
   },
   {
@@ -308,7 +310,6 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
         show={selectedShow}
         ideas={ideas.filter((idea) => idea.show_key === selectedShow.key)}
         canReviewSubmissions={canReviewSubmissions}
-        onOpenSocial={onOpenSocial}
         onBack={() => setSelectedShowKey(null)}
         onStartIdea={() => {
           setNewIdeaShowKey(selectedShow.key);
