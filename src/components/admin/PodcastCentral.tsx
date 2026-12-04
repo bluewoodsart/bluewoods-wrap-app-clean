@@ -308,6 +308,7 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
         show={selectedShow}
         ideas={ideas.filter((idea) => idea.show_key === selectedShow.key)}
         canReviewSubmissions={canReviewSubmissions}
+        onOpenSocial={onOpenSocial}
         onBack={() => setSelectedShowKey(null)}
         onStartIdea={() => {
           setNewIdeaShowKey(selectedShow.key);

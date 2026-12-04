@@ -14,3 +14,7 @@ description: Set up and operate a show inside the Blue Woods Brands Podcast Cent
 ## Existing setup
 
 GenX YurStory uses the public site https://genxyurstory.com/ and the existing private GenX Story Inbox. Open the same inbox from the GenX studio, not a copy. Episode ideas remain separate and scoped to the show. Other shows should never fetch GenX submissions.
+
+## Release preparation
+
+Keep raw audio/video in its approved intake. Use the owner-only Finished video & release section on each episode for edited exports. Review the final video and deliberately select it. This selection does not publish or schedule anything. Upload manually in the intended YouTube channel, verify the resulting public or scheduled watch page, then record the watch URL for social copy. Review every actual social destination, caption, and publishing time before posting; no automatic social accounts or permissions are implied by adding a channel link.
