@@ -59,7 +59,7 @@ function StoryRecording({ path }: { path: string }) {
   );
 }
 
-export default function GenXStoryInbox() {
+export default function GenXStoryInbox({ showVoterPanel = true }: { showVoterPanel?: boolean } = {}) {
   const [stories, setStories] = useState<Story[]>([]);
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
@@ -97,7 +97,7 @@ export default function GenXStoryInbox() {
         <h2 id="genx-inbox-title" className="mt-2 text-3xl font-bold">Story Inbox</h2>
         <p className="mt-2 text-slate-200">Read stories and play recordings privately. Nothing is published here.</p>
       </div>
-      <Button type="button" variant="outline" disabled={loading} onClick={() => setRefresh((n) => n + 1)}>Refresh stories</Button>
+      <Button type="button" variant="outline" disabled={loading} onClick={() => { setPage(0); setRefresh((n) => n + 1); }}>Refresh stories</Button>
       {loading && <p role="status">Loading stories…</p>}
       {!loading && error && <p role="alert" className="text-rose-700">{error}</p>}
       {!loading && !error && !stories.length && <p>{page === 0 ? 'No stories yet.' : 'No more stories.'}</p>}
@@ -123,7 +123,7 @@ export default function GenXStoryInbox() {
         <Button type="button" variant="outline" disabled={page === 0} onClick={() => setPage((n) => n - 1)}>Previous</Button>
         <Button type="button" variant="outline" disabled={!more} onClick={() => setPage((n) => n + 1)}>Next</Button>
       </nav>}
-      <GenXVoterPanel />
+      {showVoterPanel && <GenXVoterPanel />}
     </section>
   );
 }

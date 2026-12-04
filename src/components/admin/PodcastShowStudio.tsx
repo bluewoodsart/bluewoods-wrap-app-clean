@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   CircleDashed,
   ExternalLink,
+  Globe2,
+  Inbox,
   Headphones,
   Mic2,
   Play,
@@ -17,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { PodcastIdea, PodcastShow } from './PodcastCentral';
 import PodcastIdeaMedia from './PodcastIdeaMedia';
+import GenXStoryInbox from './GenXStoryInbox';
 
 const formatTargetDate = (targetDate: string) => new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -29,13 +32,24 @@ const setupForShow = (show: PodcastShow) => [
   { label: 'Show name', detail: show.key === 'breakout' ? 'Working title—final naming decision remains open' : show.name, complete: show.key !== 'breakout' },
   { label: 'Parent brand', detail: show.owner, complete: true },
   { label: 'Cover artwork', detail: show.key === 'breakout' ? 'BWB master mark available' : 'Create square podcast cover', complete: show.key === 'breakout' },
+  { label: 'Public website', detail: show.website ? new URL(show.website).hostname : 'Add the public show page', complete: Boolean(show.website) },
+  { label: 'Submission inbox', detail: show.intake ? 'Private story review connected' : 'Connect private intake if the show accepts submissions', complete: Boolean(show.intake) },
   { label: 'Trailer & intro', detail: 'Record the show promise and opening', complete: false },
   { label: 'Publishing accounts', detail: 'Connect YouTube and audio feeds', complete: false },
   { label: 'Release cadence', detail: 'Choose weekly, seasonal, or field schedule', complete: false },
 ];
 
-const PodcastShowStudio = ({ show, ideas, onBack }: { show: PodcastShow; ideas: PodcastIdea[]; onBack: () => void }) => {
+const PodcastShowStudio = ({
+  show, ideas, canReviewSubmissions, onBack, onStartIdea,
+}: {
+  show: PodcastShow;
+  ideas: PodcastIdea[];
+  canReviewSubmissions: boolean;
+  onBack: () => void;
+  onStartIdea: () => void;
+}) => {
   const setup = setupForShow(show);
+  const showInbox = canReviewSubmissions && show.intake?.source === 'genx-story-inbox';
   const completedSetup = setup.filter((item) => item.complete).length;
 
   return (
@@ -55,7 +69,10 @@ const PodcastShowStudio = ({ show, ideas, onBack }: { show: PodcastShow; ideas: 
               <h2 className="mt-1 text-4xl font-black tracking-tight sm:text-6xl">{show.name}</h2>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-white/85">{show.description}</p>
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button className="rounded-full bg-cyan-300 text-slate-950 hover:bg-cyan-200" onClick={() => document.getElementById('podcast-episode-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Play className="mr-2 h-4 w-4 fill-current" />Build next episode</Button>
+                <Button className="rounded-full bg-cyan-300 text-slate-950 hover:bg-cyan-200" onClick={onStartIdea}><Play className="mr-2 h-4 w-4 fill-current" />Build next episode</Button>
+                {showInbox && <Button asChild variant="outline" className="rounded-full bg-white text-slate-950">
+                  <a href="#podcast-story-submissions"><Inbox className="mr-2 h-4 w-4" />Review submissions</a>
+                </Button>}
                 <span className="text-xs font-bold text-white/70">{ideas.length} episode ideas · {completedSetup} of {setup.length} setup steps ready</span>
               </div>
             </div>
@@ -63,8 +80,21 @@ const PodcastShowStudio = ({ show, ideas, onBack }: { show: PodcastShow; ideas: 
         </div>
       </section>
 
+      {show.website && <Card className="border-slate-200 shadow-sm">
+        <CardHeader><CardTitle className="flex items-center gap-2"><Globe2 className="h-5 w-5 text-cyan-700" />Public website</CardTitle></CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <Button asChild variant="outline">
+            <a href={show.website} target="_blank" rel="noreferrer">Open {new URL(show.website).hostname}<ExternalLink className="ml-2 h-4 w-4" /></a>
+          </Button>
+          {showInbox && <span className="text-sm text-slate-600">Stories from this site appear in the private inbox below.</span>}
+        </CardContent>
+      </Card>}
+
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,.55fr)]">
-        <main className="space-y-5">
+        <main className="min-w-0 space-y-5">
+          {showInbox && <div id="podcast-story-submissions" className="scroll-mt-5">
+            <GenXStoryInbox showVoterPanel={false} />
+          </div>}
           <Card id="podcast-episode-board" className="scroll-mt-5 border-slate-200 shadow-sm">
             <CardHeader>
               <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[0.14em] text-cyan-700">Episode board</p><CardTitle className="mt-2">Stories being developed</CardTitle></div><Mic2 className="h-6 w-6 text-cyan-700" /></div>

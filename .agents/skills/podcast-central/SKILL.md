@@ -1,0 +1,16 @@
+---
+name: podcast-central
+description: Set up and operate a show inside the Blue Woods Brands Podcast Central admin. Use when adding a podcast, connecting its public site and private submission inbox, or preparing reviewed stories for episodes.
+---
+
+# BWB Podcast Central
+
+1. Use the existing BWB admin entry point: Marketing → Podcast Central → Open podcast studio. Reuse a show's stable key; don't create a second show to add a website or intake.
+2. Confirm the show's public website URL and verify it signed out. Configure the show with that URL and the matching intake source if one exists. Don't claim live uptime based on configuration alone.
+3. Reuse the approved storage and inbox for the show. Keep submissions, contact details and audio/video owner-only at both the interface and database/storage layers. Verify owner and staff/signed-out behavior using non-sensitive fixtures; don't use a real submission as test data.
+4. Review text and media privately. Record which stories are candidates in the show’s episode idea workflow. Do not copy identifiers or private recordings to a shared episode folder automatically. Keep permission to contact, permission to share or publish, and voter or newsletter opt-in separate.
+5. Confirm approval and sharing scope before any vote, outreach, or release. Treat public publishing and account connection as separate work. Test the route through the UI the owner uses.
+
+## Existing setup
+
+GenX YurStory uses the public site https://genxyurstory.com/ and the existing private GenX Story Inbox. Open the same inbox from the GenX studio, not a copy. Episode ideas remain separate and scoped to the show. Other shows should never fetch GenX submissions.

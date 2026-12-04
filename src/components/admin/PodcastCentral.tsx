@@ -22,6 +22,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,8 @@ export interface PodcastShow {
   description: string;
   status: ShowStatus;
   accent: string;
+  website?: string;
+  intake?: { source: 'genx-story-inbox' };
 }
 
 interface PodcastAsset {
@@ -70,6 +73,8 @@ const shows: PodcastShow[] = [
     description: 'Real Gen X experiences and lessons worth passing on. Collect story pitches, develop guests and episodes, and prepare the community story vote. Featuring The GenX Zone series.',
     status: 'foundation',
     accent: 'border-rose-300 bg-rose-50',
+    website: 'https://genxyurstory.com/',
+    intake: { source: 'genx-story-inbox' },
   },
   {
     key: 'breakout',
@@ -145,7 +150,7 @@ const ideaStatusStyles: Record<PodcastIdea['status'], string> = {
   launched: 'border-emerald-200 bg-emerald-50 text-emerald-800',
 };
 
-const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUserId: string; onOpenSocial: () => void; onOpenCalendar: () => void }) => {
+const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpenCalendar }: { adminUserId: string; canReviewSubmissions: boolean; onOpenSocial: () => void; onOpenCalendar: () => void }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assets, setAssets] = useState<PodcastAsset[]>([]);
   const [loadingAssets, setLoadingAssets] = useState(true);
@@ -159,7 +164,22 @@ const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUs
   const [newIdeaConcept, setNewIdeaConcept] = useState('');
   const [newIdeaConnections, setNewIdeaConnections] = useState('');
   const [newIdeaTargetDate, setNewIdeaTargetDate] = useState('');
-  const [selectedShowKey, setSelectedShowKey] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedShowKey = searchParams.get('show');
+  const [focusIdea, setFocusIdea] = useState(false);
+
+  const setSelectedShowKey = (key: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (key) next.set('show', key);
+    else next.delete('show');
+    setSearchParams(next);
+  };
+
+  useEffect(() => {
+    if (selectedShowKey || !focusIdea) return;
+    document.getElementById('podcast-idea-title')?.focus();
+    setFocusIdea(false);
+  }, [selectedShowKey, focusIdea]);
   const [newIdeaShowKey, setNewIdeaShowKey] = useState('breakout');
 
   const loadAssets = async () => {
@@ -287,7 +307,13 @@ const PodcastCentral = ({ adminUserId, onOpenSocial, onOpenCalendar }: { adminUs
       <PodcastShowStudio
         show={selectedShow}
         ideas={ideas.filter((idea) => idea.show_key === selectedShow.key)}
+        canReviewSubmissions={canReviewSubmissions}
         onBack={() => setSelectedShowKey(null)}
+        onStartIdea={() => {
+          setNewIdeaShowKey(selectedShow.key);
+          setFocusIdea(true);
+          setSelectedShowKey(null);
+        }}
       />
     );
   }

@@ -453,7 +453,7 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="owner-marketing" className="mt-0">
-            <BlueWoodsMarketingWorkspace adminUserId={adminUser.id} initialSection={activeMarketingSection} onSectionChange={changeMarketingSection} />
+            <BlueWoodsMarketingWorkspace adminUserId={adminUser.id} canReviewPodcastSubmissions={adminUser.role === 'owner_admin'} initialSection={activeMarketingSection} onSectionChange={changeMarketingSection} />
           </TabsContent>
 
           {adminUser.role === 'owner_admin' && <TabsContent value="stickers" className="mt-0"><StickerStoreSettings /></TabsContent>}
