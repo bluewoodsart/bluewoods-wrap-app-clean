@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useState } from 'react';
+import React, { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/lib/supabase';
+import { withAuthTimeout } from '@/lib/authSession';
 import { clearClientAuthStorage, clearClientForceLogout, getRoleSafePostLoginRedirect, getSafeInternalRedirect } from '@/lib/repTracking';
 
 interface LoginPlaceholderProps {
@@ -19,15 +20,6 @@ interface LoginPlaceholderProps {
   backLinkTarget?: string;
   allowAccountSwitch?: boolean;
 }
-
-const withTimeout = async <T,>(promise: Promise<T>, milliseconds: number, message: string): Promise<T> => {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error(message)), milliseconds);
-  });
-  try { return await Promise.race([promise, timeout]); }
-  finally { if (timeoutId) clearTimeout(timeoutId); }
-};
 
 const LoginPlaceholder: React.FC<LoginPlaceholderProps> = ({
   defaultRedirect = '/admin',
@@ -45,6 +37,7 @@ const LoginPlaceholder: React.FC<LoginPlaceholderProps> = ({
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState('');
+  const [sessionWarning, setSessionWarning] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectPath = getSafeInternalRedirect(searchParams.get('redirect'), defaultRedirect);
@@ -52,41 +45,49 @@ const LoginPlaceholder: React.FC<LoginPlaceholderProps> = ({
   const forcedSignedOut = searchParams.get('signedOut') === '1';
   const shouldAllowAccountSwitch = allowAccountSwitch && explicitAccountSwitch;
 
-  const getPostLoginRedirect = async () => {
+  const getPostLoginRedirect = useCallback(async () => {
     try {
-      const { data } = await withTimeout(supabase.rpc('get_current_admin_user'), 6000, 'Role check timed out.');
+      const { data } = await withAuthTimeout(supabase.rpc('get_current_admin_user'), 6000, 'Role check timed out.');
       const activeAdminUser = data?.[0] as { role?: string } | undefined;
       return getRoleSafePostLoginRedirect(redirectPath, activeAdminUser?.role, defaultRedirect);
     } catch {
       return getSafeInternalRedirect(redirectPath, defaultRedirect);
     }
-  };
+  }, [defaultRedirect, redirectPath]);
 
   useEffect(() => {
+    let active = true;
     const checkExistingSession = async () => {
-      if (forcedSignedOut) {
-        clearClientAuthStorage();
-        setCheckingSession(false);
-        return;
-      }
-
-      const { data } = await supabase.auth.getSession();
-
-      if (data.session) {
-        if (shouldAllowAccountSwitch) {
-          setCheckingSession(false);
+      setCheckingSession(true);
+      setSessionWarning(false);
+      try {
+        if (forcedSignedOut) {
+          clearClientAuthStorage();
           return;
         }
-
-        navigate(await getPostLoginRedirect(), { replace: true });
-        return;
+        const { data, error: sessionError } = await withAuthTimeout(supabase.auth.getSession(), 7000, 'Session check timed out.');
+        if (!active) return;
+        if (sessionError) throw sessionError;
+        if (data.session && !shouldAllowAccountSwitch) {
+          const destination = await getPostLoginRedirect();
+          if (active) navigate(destination, { replace: true });
+        }
+      } catch {
+        if (active) setSessionWarning(true);
+      } finally {
+        if (active) setCheckingSession(false);
       }
-
-      setCheckingSession(false);
     };
 
     void checkExistingSession();
-  }, [forcedSignedOut, navigate, redirectPath, shouldAllowAccountSwitch]);
+    return () => { active = false; };
+  }, [forcedSignedOut, getPostLoginRedirect, navigate, shouldAllowAccountSwitch]);
+
+  const resetSavedLogin = () => {
+    const next = new URL(window.location.href);
+    next.searchParams.set('signedOut', '1');
+    window.location.replace(next.toString());
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -94,15 +95,16 @@ const LoginPlaceholder: React.FC<LoginPlaceholderProps> = ({
     setLoading(true);
 
     try {
-      const { error: loginError } = await supabase.auth.signInWithPassword({
+      const { error: loginError } = await withAuthTimeout(supabase.auth.signInWithPassword({
         email: email.trim(),
         password
-      });
+      }), 20000, 'Sign-in took too long. Try again, or reset the saved login on this browser.');
 
       if (loginError) { setError(loginError.message); return; }
       clearClientForceLogout();
       navigate(await getPostLoginRedirect(), { replace: true });
     } catch (loginFailure) {
+      setSessionWarning(true);
       setError(loginFailure instanceof Error ? loginFailure.message : 'Login could not be completed. Please try again.');
     } finally {
       setLoading(false);
@@ -173,6 +175,16 @@ const LoginPlaceholder: React.FC<LoginPlaceholderProps> = ({
                     className="border-white/20 bg-white text-slate-950"
                   />
                 </div>
+
+                {sessionWarning && (
+                  <div role="status" className="space-y-2 rounded-md border border-amber-300/40 bg-amber-950/40 p-3 text-sm text-amber-100">
+                    <p>We couldn’t check the saved session. You can still sign in below.</p>
+                    {!forcedSignedOut && <Button type="button" variant="outline" onClick={resetSavedLogin} disabled={loading}
+                      className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white">
+                      Reset saved login on this browser
+                    </Button>}
+                  </div>
+                )}
 
                 {error && (
                   <div className="rounded-md border border-red-300/40 bg-red-950/40 p-3 text-sm text-red-100">

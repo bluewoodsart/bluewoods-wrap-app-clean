@@ -1,8 +1,12 @@
+import { BWB_AUTH_STORAGE_KEY } from './authSession';
+
 const REP_SLUG_STORAGE_KEY = 'slapwrapz_rep_slug';
 const REP_PORTAL_SESSION_KEY = 'slapwrapz_rep_portal_session';
 const FORCE_LOGOUT_STORAGE_KEY = 'slapwrapz_force_logout';
 
 const shouldClearAuthStorageKey = (key: string) =>
+  key === BWB_AUTH_STORAGE_KEY ||
+  key.startsWith(`${BWB_AUTH_STORAGE_KEY}-`) ||
   key.startsWith('sb-') ||
   key === REP_SLUG_STORAGE_KEY ||
   key === REP_PORTAL_SESSION_KEY ||
