@@ -10,8 +10,9 @@ const entry = buildSync({
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import Studio from './src/components/admin/PodcastShowStudio';
-      export const render = (show, permitted) => renderToStaticMarkup(
-        <Studio show={show} ideas={[]} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} />
+      export { youtubeVideoId } from './src/components/admin/PodcastReleasePrep';
+      export const render = (show, permitted, ideas = []) => renderToStaticMarkup(
+        <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} onOpenSocial={() => {}} />
       );
     `,
     loader: 'tsx',
@@ -29,7 +30,7 @@ const entry = buildSync({
 }).outputFiles[0].text;
 const compiled = { exports: {} };
 new Function('require', 'module', 'exports', entry)(require, compiled, compiled.exports);
-const { render } = compiled.exports;
+const { render, youtubeVideoId } = compiled.exports;
 const genx = {
   key: 'genx-yurstory', name: 'GenX YurStory', owner: 'Blue Woods Brands',
   description: 'Test', website: 'https://genxyurstory.com/', intake: { source: 'genx-story-inbox' },
@@ -59,4 +60,18 @@ test('another show cannot mount the GenX inbox', () => {
 test('the route forwards actual Owner Admin role, not just a signed-in user', () => {
   const selected = readFileSync(path.join(__dirname, '../src/pages/Admin.tsx'), 'utf8');
   assert.match(selected, /canReviewPodcastSubmissions=\{adminUser\.role === 'owner_admin'\}/);
+});
+
+test('finished release prep is shown only in owner episode cards', () => {
+  const ideas = [{ id: 'fixture', title: 'Test episode', concept: 'Fixture', status: 'idea' }];
+  assert.match(render(genx, true, ideas), /Finished video &amp; release/);
+  assert.doesNotMatch(render(genx, false, ideas), /Finished video &amp; release/);
+});
+
+test('YouTube intake accepts exact supported hosts and canonical video ids only', () => {
+  assert.equal(youtubeVideoId('https://www.youtube.com/watch?v=abcdefghijk'), 'abcdefghijk');
+  assert.equal(youtubeVideoId('https://youtu.be/abcdefghijk?t=4'), 'abcdefghijk');
+  for (const invalid of ['https://youtube.com.example/watch?v=abcdefghijk', 'https://youtube.com@other.example/watch?v=abcdefghijk', 'https://youtu.be/short', 'http://youtu.be/abcdefghijk']) {
+    assert.equal(youtubeVideoId(invalid), null);
+  }
 });

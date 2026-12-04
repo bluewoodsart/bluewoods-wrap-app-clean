@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { PodcastIdea, PodcastShow } from './PodcastCentral';
 import PodcastIdeaMedia from './PodcastIdeaMedia';
 import GenXStoryInbox from './GenXStoryInbox';
+import PodcastReleasePrep from './PodcastReleasePrep';
 
 const formatTargetDate = (targetDate: string) => new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -40,13 +41,14 @@ const setupForShow = (show: PodcastShow) => [
 ];
 
 const PodcastShowStudio = ({
-  show, ideas, canReviewSubmissions, onBack, onStartIdea,
+  show, ideas, canReviewSubmissions, onBack, onStartIdea, onOpenSocial,
 }: {
   show: PodcastShow;
   ideas: PodcastIdea[];
   canReviewSubmissions: boolean;
   onBack: () => void;
   onStartIdea: () => void;
+  onOpenSocial: () => void;
 }) => {
   const setup = setupForShow(show);
   const showInbox = canReviewSubmissions && show.intake?.source === 'genx-story-inbox';
@@ -108,6 +110,7 @@ const PodcastShowStudio = ({
                     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black text-slate-950">{idea.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black uppercase text-slate-600">{idea.status}</span></div><p className="mt-1 text-sm leading-6 text-slate-600">{idea.concept}</p>{idea.target_date && <p className="mt-2 flex items-center gap-1 text-xs font-black text-amber-800"><CalendarDays className="h-3.5 w-3.5" />Target {formatTargetDate(idea.target_date)}</p>}</div>
                   </div>
                   <PodcastIdeaMedia ideaId={idea.id} ideaTitle={idea.title} />
+                  {canReviewSubmissions && <PodcastReleasePrep ideaId={idea.id} onOpenSocial={onOpenSocial} />}
                 </div>
               ))}
             </CardContent>
