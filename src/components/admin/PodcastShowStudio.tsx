@@ -63,6 +63,7 @@ const PodcastShowStudio = ({
 
       <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-white shadow-xl">
         {brand.headerSrc && <img src={brand.headerSrc} alt={show.name + ' studio header, using ' + brand.headerLabel} className="block max-h-[22rem] w-full bg-slate-950 object-contain" />}
+        {brand.headerSrc && brand.headerLabel && <p className="px-5 pt-3 text-xs font-semibold text-slate-300">Studio header source: {brand.headerLabel}</p>}
         <div className={brand.headerSrc ? 'border-t border-white/10 bg-slate-950 p-5 sm:p-7' : 'bg-gradient-to-br from-cyan-500/70 via-blue-800/80 to-fuchsia-900/70 p-5 sm:p-7'}>
           <div className={brand.headerSrc && !brand.art.cover && !brand.art.logo ? "grid gap-6" : "grid gap-6 md:grid-cols-[210px_minmax(0,1fr)] md:items-end"}>
             {(!brand.headerSrc || brand.art.cover || brand.art.logo) && <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-950/80 shadow-2xl">

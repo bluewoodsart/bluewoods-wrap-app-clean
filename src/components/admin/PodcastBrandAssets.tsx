@@ -94,7 +94,8 @@ export function usePodcastBrand(showKey: string, canManage: boolean, preferredHe
   const headerLabel = headerSlots.find(({key}) => key === headerSlot)?.label;
   const hasStarterAsset = Boolean(art.logo || headerSlots.some(({key}) => art[key]));
   const loading = canManage && checkedShow !== showKey;
-  return { art, uploaded: validUpload, uploading, error, notice, upload, headerSlot, headerSrc, headerLabel, hasStarterAsset, loading };
+  const headerPinned = preferredHeader != null && preferredHeader === headerSlot;
+  return { art, headerPinned, uploaded: validUpload, uploading, error, notice, upload, headerSlot, headerSrc, headerLabel, hasStarterAsset, loading };
 }
 
 export default function PodcastBrandAssets({ show, canManage, brand, onChooseHeader, starterOnly = false }: {
@@ -134,7 +135,7 @@ export default function PodcastBrandAssets({ show, canManage, brand, onChooseHea
             : <p className="rounded border border-dashed border-slate-200 p-3 text-sm text-slate-600">No {label.toLowerCase()} yet.</p>}
           <p className="text-xs text-slate-600">{detail}</p>
           {key === 'website' && show.key === 'genx-yurstory' && !brand.uploaded.website && <p className="text-xs font-semibold">Original GenX website artwork</p>}
-          {isHeader(key) && brand.art[key] && (brand.headerSlot === key
+          {isHeader(key) && brand.art[key] && (brand.headerSlot === key && (brand.headerPinned || !canManage || !onChooseHeader)
             ? <p className="text-xs font-semibold text-emerald-800">Current studio header</p>
             : canManage && onChooseHeader && <Button type="button" size="sm" variant="outline"
               aria-label={'Use ' + label.toLowerCase() + ' as studio header'} disabled={Boolean(savingHeader)}
