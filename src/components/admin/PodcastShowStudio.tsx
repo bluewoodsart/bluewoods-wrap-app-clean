@@ -25,6 +25,7 @@ import PodcastReleasePrep from './PodcastReleasePrep';
 import PodcastRecordingRoom from './PodcastRecordingRoom';
 import PodcastSeasonPlan, { type Quarter } from './PodcastSeasonPlan';
 import PodcastEpisodeTakes from './PodcastEpisodeTakes';
+import PodcastEpisodeEditor, { type EpisodeDetails } from './PodcastEpisodeEditor';
 
 const formatTargetDate = (targetDate: string) => new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -45,13 +46,14 @@ const setupForShow = (show: PodcastShow) => [
 ];
 
 const PodcastShowStudio = ({
-  show, ideas, canReviewSubmissions, onBack, onStartIdea, onCreatePlannedEpisode, onAssignEpisode,
+  show, ideas, canReviewSubmissions, onBack, onStartIdea, onCreatePlannedEpisode, onAssignEpisode, onSaveEpisode,
 }: {
   show: PodcastShow;
   ideas: PodcastIdea[];
   canReviewSubmissions: boolean;
   onBack: () => void;
   onStartIdea: () => void;
+  onSaveEpisode: (id: string, values: EpisodeDetails, expectedUpdatedAt: string) => Promise<boolean>;
   onCreatePlannedEpisode: (title: string, year: number, quarter: Quarter) => Promise<string | null>;
   onAssignEpisode: (id: string, year: number, quarter: Quarter) => Promise<boolean>;
 }) => {
@@ -128,6 +130,7 @@ const PodcastShowStudio = ({
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-sm font-black text-cyan-300">{String(index + 1).padStart(2, '0')}</div>
                     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black text-slate-950">{idea.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black uppercase text-slate-600">{idea.status}</span></div><p className="mt-1 text-sm leading-6 text-slate-600">{idea.concept}</p>{idea.target_date && <p className="mt-2 flex items-center gap-1 text-xs font-black text-amber-800"><CalendarDays className="h-3.5 w-3.5" />Target {formatTargetDate(idea.target_date)}</p>}</div>
                   </div>
+                  {canReviewSubmissions && <PodcastEpisodeEditor idea={idea} onSave={onSaveEpisode} />}
                   <PodcastIdeaMedia ideaId={idea.id} ideaTitle={idea.title} />
                   {canReviewSubmissions && <PodcastEpisodeTakes episodeId={idea.id} revision={takesVersion} />}
                   {canReviewSubmissions && <PodcastReleasePrep ideaId={idea.id} youtubeHandle={show.youtubeChannel?.handle} />}

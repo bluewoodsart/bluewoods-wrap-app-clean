@@ -15,7 +15,7 @@ const entry = buildSync({
       export { recordingExtension } from './src/components/admin/PodcastRecordingRoom';
       export { youtubeVideoId } from './src/components/admin/PodcastReleasePrep';
       export const render = (show, permitted, ideas = []) => renderToStaticMarkup(
-        <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} onCreatePlannedEpisode={async () => null} onAssignEpisode={async () => false} />
+        <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} onCreatePlannedEpisode={async () => null} onAssignEpisode={async () => false} onSaveEpisode={async () => false} />
       );
     `,
     loader: 'tsx',
@@ -112,4 +112,12 @@ test('import keeps a WebM test audio file in the explicitly chosen audio track t
   const { normalizeTakeMime } = compiled.exports;
   assert.deepEqual(normalizeTakeMime('video/webm', 'audio', 'downloaded-test.webm'), { type: 'audio/webm', extension: 'webm' });
   assert.equal(normalizeTakeMime('application/pdf', 'audio', 'not-a-take.pdf'), null);
+});
+
+test('owner can edit existing episode details without replacing recorded media', () => {
+  const ideas = [{ id: 'fixture', title: 'First episode', concept: 'Notes', status: 'idea' }];
+  const html = render(genx, true, ideas);
+  assert.match(html, /Edit episode details/);
+  assert.match(html, /Named episode recordings/);
+  assert.doesNotMatch(render(genx, false, ideas), /Edit episode details/);
 });

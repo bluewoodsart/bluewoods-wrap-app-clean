@@ -32,6 +32,7 @@ import { supabase } from '@/lib/supabase';
 import PodcastIdeaMedia from './PodcastIdeaMedia';
 import PodcastShowStudio from './PodcastShowStudio';
 import type { Quarter } from './PodcastSeasonPlan';
+import type { EpisodeDetails } from './PodcastEpisodeEditor';
 
 type ShowStatus = 'active' | 'foundation' | 'planned';
 
@@ -334,6 +335,15 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
           if (error || !data) return false;
           await loadIdeas();
           return true;
+        }}
+        onSaveEpisode={async (id: string, values: EpisodeDetails, expectedUpdatedAt: string) => {
+          if (!canReviewSubmissions) return false;
+          const { data, error } = await supabase.from('bwb_podcast_ideas')
+            .update({ ...values, updated_at: new Date().toISOString() })
+            .eq('id', id).eq('show_key', selectedShow.key).eq('updated_at', expectedUpdatedAt)
+            .select('id').maybeSingle();
+          await loadIdeas();
+          return !error && Boolean(data);
         }}
         onStartIdea={() => {
           setNewIdeaShowKey(selectedShow.key);

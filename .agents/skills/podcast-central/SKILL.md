@@ -26,3 +26,5 @@ Use BWB Recording Room for short solo audio or video takes. The user must start 
 ## Seasons and named takes
 
 Every show has four three-month seasons in the plan year, with an editable goal of three episodes per season to start. Add or assign an episode before recording. Use a take title and mark practice runs as tests. After playback, explicitly save the take to its episode; raw takes are private and separate from final exports. You can import an earlier downloaded take. No dates or release actions are automatically scheduled by a seasonal target.
+
+Use Edit episode details on the episode card to revise title, notes, target date or season while retaining its identity, recordings and exports. A target date is planning only.
