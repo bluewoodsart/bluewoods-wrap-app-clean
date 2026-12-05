@@ -3,6 +3,8 @@ import { CalendarDays, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/lib/supabase';
 import type { PodcastIdea } from './PodcastCentral';
 
@@ -17,12 +19,14 @@ export function planningYearForDate(now = new Date()) {
 }
 
 export default function PodcastSeasonPlan({
-  showKey, ideas, canPlan, onCreate, onAssign, onRecord,
+  showKey, ideas, canPlan, onCreate, onAssign, onRecord, composerOpen, onComposerOpenChange,
 }: {
   showKey: string; ideas: PodcastIdea[]; canPlan: boolean;
-  onCreate: (title: string, year: number, quarter: Quarter) => Promise<string | null>;
+  onCreate: (title: string, year: number, quarter: Quarter, concept: string, targetDate: string | null) => Promise<string | null>;
   onAssign: (id: string, year: number, quarter: Quarter) => Promise<boolean>;
   onRecord: (id: string) => void;
+  composerOpen: boolean;
+  onComposerOpenChange: (open: boolean) => void;
 }) {
   const firstYear = planningYearForDate();
   const [year, setYear] = useState(firstYear);
@@ -30,6 +34,9 @@ export default function PodcastSeasonPlan({
   const [goals, setGoals] = useState<Partial<Record<Quarter, number>>>({});
   const [goalInput, setGoalInput] = useState(String(defaultEpisodeGoal));
   const [title, setTitle] = useState('');
+  const [concept, setConcept] = useState('');
+  const [targetDate, setTargetDate] = useState('');
+  const [composerError, setComposerError] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
@@ -101,19 +108,38 @@ export default function PodcastSeasonPlan({
         <span className="min-w-0 flex-1 break-words"><strong>Episode {index + 1}:</strong> {idea.title}</span>
         {canPlan && <Button type="button" size="sm" variant="outline" onClick={() => onRecord(idea.id)}>Select for recording</Button>}
       </li>)}</ul> : <p className="text-sm text-slate-600">No episodes in this season yet.</p>}
-      {canPlan && <form className="flex flex-wrap items-end gap-2" onSubmit={async (event) => {
-        event.preventDefault(); if (!title.trim() || working) return;
-        setWorking(true); setError(''); setMessage('');
-        try {
-          const id = await onCreate(title.trim(), year, quarter);
-          if (!id) throw new Error();
-          setTitle(''); setMessage('Episode added to the season. It’s ready to select in the recording room.');
-        } catch { setError('Could not add the episode.'); }
-        finally { setWorking(false); }
-      }}>
-        <label className="min-w-32 flex-1 text-sm font-semibold">New episode name<Input value={title} maxLength={120} placeholder="e.g. Show introduction" onChange={(e) => setTitle(e.target.value)} /></label>
-        <Button type="submit" size="sm" disabled={working || !title.trim()}><Plus className="mr-1 h-4 w-4" />Add planned episode</Button>
-      </form>}
+      {canPlan && <>
+        <Button type="button" size="sm" onClick={() => { setComposerError(''); onComposerOpenChange(true); }}><Plus className="mr-1 h-4 w-4" />Add planned episode</Button>
+        <Dialog open={composerOpen} onOpenChange={(open) => { if (!working) { setComposerError(''); onComposerOpenChange(open); } }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Build next episode</DialogTitle>
+              <DialogDescription>Season {quarter} · {quarterlySeasons[quarter - 1]} {year}. Save an idea directly to this show’s season plan.</DialogDescription>
+            </DialogHeader>
+            <form className="space-y-3" onSubmit={async (event) => {
+              event.preventDefault(); if (!title.trim() || working) return;
+              setWorking(true); setComposerError(''); setMessage('');
+              try {
+                const id = await onCreate(title.trim(), year, quarter, concept.trim(), targetDate || null);
+                if (!id) throw new Error();
+                setTitle(''); setConcept(''); setTargetDate('');
+                setMessage('Episode added to this season.');
+                onComposerOpenChange(false);
+              } catch { setComposerError('Could not add the episode. Please try again.'); }
+              finally { setWorking(false); }
+            }}>
+              <label className="block text-sm font-semibold">Episode name<Input value={title} maxLength={120} required autoFocus placeholder="e.g. Show introduction" onChange={(e) => setTitle(e.target.value)} /></label>
+              <label className="block text-sm font-semibold">Episode idea or notes<Textarea value={concept} placeholder="What’s this episode about?" onChange={(e) => setConcept(e.target.value)} /></label>
+              <label className="block text-sm font-semibold">Target date (optional)<Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} /></label>
+              {composerError && <p role="alert" className="text-sm text-rose-800">{composerError}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={working} onClick={() => onComposerOpenChange(false)}>Cancel</Button>
+                <Button type="submit" disabled={working || !title.trim()}>{working ? 'Saving…' : 'Save to season plan'}</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </>}
       {canPlan && unscheduled.length > 0 && <div className="flex flex-wrap items-end gap-2">
         <label className="text-sm font-semibold">Existing unassigned episodes
           <select value={unassignedId} onChange={(e) => setUnassignedId(e.target.value)} className="block max-w-full rounded-md border bg-white px-2 py-1">
