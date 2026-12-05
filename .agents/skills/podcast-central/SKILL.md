@@ -22,3 +22,9 @@ Keep raw audio/video in its approved intake. Use the owner-only Finished video &
 ## In-studio recording
 
 Use BWB Recording Room for short solo audio or video takes. The user must start recording and allow mic/camera access. Obtain consent from anyone recorded. Preview and download before leaving the tab; captures never upload automatically. Move the downloaded clip into the editing workflow, then add the edited export to the episode. Do not suggest an external recording room by default. Remote guests, separate tracks, editing and transcripts are not provided by the local recorder.
+
+## Seasons and named takes
+
+Every show has four three-month seasons in the plan year, with an editable goal of three episodes per season to start. Add or assign an episode before recording. Use a take title and mark practice runs as tests. After playback, explicitly save the take to its episode; raw takes are private and separate from final exports. You can import an earlier downloaded take. No dates or release actions are automatically scheduled by a seasonal target.
+
+Use Edit episode details on the episode card to revise title, notes, target date or season while retaining its identity, recordings and exports. A target date is planning only.

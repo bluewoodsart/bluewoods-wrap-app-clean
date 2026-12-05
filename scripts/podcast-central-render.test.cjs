@@ -10,10 +10,12 @@ const entry = buildSync({
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import Studio from './src/components/admin/PodcastShowStudio';
+      export { planningYearForDate, quarterlySeasons, defaultEpisodeGoal } from './src/components/admin/PodcastSeasonPlan';
+      export { normalizeTakeMime } from './src/components/admin/PodcastEpisodeTakes';
       export { recordingExtension } from './src/components/admin/PodcastRecordingRoom';
       export { youtubeVideoId } from './src/components/admin/PodcastReleasePrep';
       export const render = (show, permitted, ideas = []) => renderToStaticMarkup(
-        <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} />
+        <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onStartIdea={() => {}} onCreatePlannedEpisode={async () => null} onAssignEpisode={async () => false} onSaveEpisode={async () => false} />
       );
     `,
     loader: 'tsx',
@@ -31,7 +33,7 @@ const entry = buildSync({
 }).outputFiles[0].text;
 const compiled = { exports: {} };
 new Function('require', 'module', 'exports', entry)(require, compiled, compiled.exports);
-const { render, youtubeVideoId, recordingExtension } = compiled.exports;
+const { render, youtubeVideoId, recordingExtension, planningYearForDate, quarterlySeasons, defaultEpisodeGoal } = compiled.exports;
 const genx = {
   key: 'genx-yurstory', name: 'GenX YurStory', owner: 'Blue Woods Brands',
   description: 'Test', youtubeChannel: { handle: '@Genxyurstory', url: 'https://www.youtube.com/@Genxyurstory' }, website: 'https://genxyurstory.com/', intake: { source: 'genx-story-inbox' },
@@ -91,4 +93,31 @@ test('browser recordings use the correct extension for audio and video', () => {
   assert.equal(recordingExtension('video/mp4', 'video'), 'mp4');
   assert.equal(recordingExtension('audio/ogg;codecs=opus', 'audio'), 'ogg');
   assert.equal(recordingExtension('video/webm;codecs=vp8,opus', 'video'), 'webm');
+});
+
+test('all shows have a four-quarter season plan with a three-episode starting target', () => {
+  const html = render({ key: 'press-play', name: 'Press Play Podcast', owner: 'Press Play' }, true);
+  assert.match(html, /Season &amp; episode plan/);
+  assert.match(html, /Season 1/);
+  assert.match(html, /Season 4/);
+  assert.match(html, /0 of 3 planned episodes/);
+  assert.match(html, /Recording episode/);
+  assert.match(html, /Take name/);
+  assert.equal(quarterlySeasons.length, 4);
+  assert.equal(defaultEpisodeGoal, 3);
+  assert.equal(planningYearForDate(new Date('2026-12-04T23:00:00Z')), 2027);
+  assert.equal(planningYearForDate(new Date('2026-08-04T23:00:00Z')), 2026);
+});
+test('import keeps a WebM test audio file in the explicitly chosen audio track type', () => {
+  const { normalizeTakeMime } = compiled.exports;
+  assert.deepEqual(normalizeTakeMime('video/webm', 'audio', 'downloaded-test.webm'), { type: 'audio/webm', extension: 'webm' });
+  assert.equal(normalizeTakeMime('application/pdf', 'audio', 'not-a-take.pdf'), null);
+});
+
+test('owner can edit existing episode details without replacing recorded media', () => {
+  const ideas = [{ id: 'fixture', title: 'First episode', concept: 'Notes', status: 'idea' }];
+  const html = render(genx, true, ideas);
+  assert.match(html, /Edit episode details/);
+  assert.match(html, /Named episode recordings/);
+  assert.doesNotMatch(render(genx, false, ideas), /Edit episode details/);
 });

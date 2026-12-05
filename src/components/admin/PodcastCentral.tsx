@@ -31,6 +31,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/lib/supabase';
 import PodcastIdeaMedia from './PodcastIdeaMedia';
 import PodcastShowStudio from './PodcastShowStudio';
+import type { Quarter } from './PodcastSeasonPlan';
+import type { EpisodeDetails } from './PodcastEpisodeEditor';
 
 type ShowStatus = 'active' | 'foundation' | 'planned';
 
@@ -63,6 +65,9 @@ export interface PodcastIdea {
   status: 'idea' | 'developing' | 'ready' | 'producing' | 'launched';
   priority: 'flagship' | 'high' | 'standard';
   target_date: string | null;
+  season_year?: number | null;
+  season_quarter?: Quarter | null;
+  created_at?: string;
   updated_at: string;
 }
 
@@ -220,7 +225,7 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
     setIdeaError('');
     const { data, error } = await supabase
       .from('bwb_podcast_ideas')
-      .select('id, title, concept, show_key, related_initiatives, status, priority, target_date, updated_at')
+      .select('id, title, concept, show_key, related_initiatives, status, priority, target_date, season_year, season_quarter, created_at, updated_at')
       .order('priority', { ascending: true })
       .order('target_date', { ascending: true, nullsFirst: false })
       .order('updated_at', { ascending: false });
@@ -307,10 +312,39 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
   if (selectedShow) {
     return (
       <PodcastShowStudio
+        key={selectedShow.key}
         show={selectedShow}
         ideas={ideas.filter((idea) => idea.show_key === selectedShow.key)}
         canReviewSubmissions={canReviewSubmissions}
         onBack={() => setSelectedShowKey(null)}
+        onCreatePlannedEpisode={async (title, year, quarter) => {
+          if (!canReviewSubmissions) return null;
+          const { data, error } = await supabase.from('bwb_podcast_ideas').insert({
+            title, show_key: selectedShow.key, season_year: year, season_quarter: quarter,
+            created_by_admin_user_id: adminUserId,
+          }).select('id').single();
+          if (error || !data?.id) return null;
+          await loadIdeas();
+          return data.id as string;
+        }}
+        onAssignEpisode={async (id, year, quarter) => {
+          if (!canReviewSubmissions) return false;
+          const { data, error } = await supabase.from('bwb_podcast_ideas')
+            .update({ season_year: year, season_quarter: quarter, updated_at: new Date().toISOString() })
+            .eq('show_key', selectedShow.key).eq('id', id).select('id').maybeSingle();
+          if (error || !data) return false;
+          await loadIdeas();
+          return true;
+        }}
+        onSaveEpisode={async (id: string, values: EpisodeDetails, expectedUpdatedAt: string) => {
+          if (!canReviewSubmissions) return false;
+          const { data, error } = await supabase.from('bwb_podcast_ideas')
+            .update({ ...values, updated_at: new Date().toISOString() })
+            .eq('id', id).eq('show_key', selectedShow.key).eq('updated_at', expectedUpdatedAt)
+            .select('id').maybeSingle();
+          await loadIdeas();
+          return !error && Boolean(data);
+        }}
         onStartIdea={() => {
           setNewIdeaShowKey(selectedShow.key);
           setFocusIdea(true);
