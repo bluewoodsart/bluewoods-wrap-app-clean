@@ -10,7 +10,7 @@ const entry = buildSync({
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import Studio from './src/components/admin/PodcastShowStudio';
-      export { planningYearForDate, quarterlySeasons, defaultEpisodeGoal } from './src/components/admin/PodcastSeasonPlan';
+      export { planningYearForDate, quarterlySeasons, defaultEpisodeGoal, buildSeasonSlots } from './src/components/admin/PodcastSeasonPlan';
       export { normalizeTakeMime } from './src/components/admin/PodcastEpisodeTakes';
       export { recordingExtension } from './src/components/admin/PodcastRecordingRoom';
       export { youtubeVideoId } from './src/components/admin/PodcastReleasePrep';
@@ -33,7 +33,7 @@ const entry = buildSync({
 }).outputFiles[0].text;
 const compiled = { exports: {} };
 new Function('require', 'module', 'exports', entry)(require, compiled, compiled.exports);
-const { render, youtubeVideoId, recordingExtension, planningYearForDate, quarterlySeasons, defaultEpisodeGoal } = compiled.exports;
+const { render, youtubeVideoId, recordingExtension, planningYearForDate, quarterlySeasons, defaultEpisodeGoal, buildSeasonSlots } = compiled.exports;
 const genx = {
   key: 'genx-yurstory', name: 'GenX YurStory', owner: 'Blue Woods Brands',
   description: 'Test', youtubeChannel: { handle: '@Genxyurstory', url: 'https://www.youtube.com/@Genxyurstory' }, website: 'https://genxyurstory.com/', intake: { source: 'genx-story-inbox' },
@@ -129,4 +129,19 @@ test('GenX studio includes the exact website banner and a Brand assets section',
   assert.match(html, /Download original website banner/);
   assert.match(html, /Upload studio banner/);
   assert.doesNotMatch(render(genx, false), /Upload studio banner/);
+});
+
+test('saved slot goal scales without deleting existing episodes', () => {
+  const first = { id: 'first', season_slot: 1 };
+  const last = { id: 'last', season_slot: 12 };
+  assert.equal(buildSeasonSlots(12, [first]).slots.filter((slot) => !slot.episode).length, 11);
+  assert.equal(buildSeasonSlots(5, [first]).slots.filter((slot) => !slot.episode).length, 4);
+  assert.deepEqual(buildSeasonSlots(5, [first,last]).outside, [{number:12,episode:last}]);
+  assert.equal(buildSeasonSlots(12, [first,last]).slots[11].episode, last);
+});
+test('filled season slots show the four production checks and media link', () => {
+  const seasonYear = planningYearForDate();
+  const html = render(genx, true, [{id:'filled',title:'Episode detail',status:'idea',season_year:seasonYear,season_quarter:1,season_slot:1}]);
+  for (const label of ['Video','Script','Guests','Outreach']) assert.match(html,new RegExp(label+': To do'));
+  assert.match(html, /id="podcast-episode-filled"/);
 });
