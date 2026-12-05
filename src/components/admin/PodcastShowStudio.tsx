@@ -26,6 +26,7 @@ import PodcastRecordingRoom from './PodcastRecordingRoom';
 import PodcastSeasonPlan, { type Quarter } from './PodcastSeasonPlan';
 import PodcastEpisodeTakes from './PodcastEpisodeTakes';
 import PodcastEpisodeEditor, { type EpisodeDetails } from './PodcastEpisodeEditor';
+import PodcastBrandAssets, { usePodcastBrand } from './PodcastBrandAssets';
 
 const formatTargetDate = (targetDate: string) => new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -46,18 +47,19 @@ const setupForShow = (show: PodcastShow) => [
 ];
 
 const PodcastShowStudio = ({
-  show, ideas, canReviewSubmissions, onBack, onStartIdea, onCreatePlannedEpisode, onAssignEpisode, onSaveEpisode,
+  show, ideas, canReviewSubmissions, onBack, onCreatePlannedEpisode, onAssignEpisode, onSaveEpisode,
 }: {
   show: PodcastShow;
   ideas: PodcastIdea[];
   canReviewSubmissions: boolean;
   onBack: () => void;
-  onStartIdea: () => void;
   onSaveEpisode: (id: string, values: EpisodeDetails, expectedUpdatedAt: string) => Promise<boolean>;
-  onCreatePlannedEpisode: (title: string, year: number, quarter: Quarter) => Promise<string | null>;
+  onCreatePlannedEpisode: (title: string, year: number, quarter: Quarter, concept: string, targetDate: string | null) => Promise<string | null>;
   onAssignEpisode: (id: string, year: number, quarter: Quarter) => Promise<boolean>;
 }) => {
   const [episodeId, setEpisodeId] = useState('');
+  const [newEpisodeOpen, setNewEpisodeOpen] = useState(false);
+  const brand = usePodcastBrand(show.key, canReviewSubmissions);
   const [takesVersion, setTakesVersion] = useState(0);
   const setup = setupForShow(show);
   const showInbox = canReviewSubmissions && show.intake?.source === 'genx-story-inbox';
@@ -68,11 +70,14 @@ const PodcastShowStudio = ({
       <Button variant="ghost" onClick={onBack} className="px-0 text-slate-700 hover:bg-transparent hover:text-slate-950"><ArrowLeft className="mr-2 h-4 w-4" />Back to Podcast Central</Button>
 
       <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-white shadow-xl">
-        <div className="bg-gradient-to-br from-cyan-500/70 via-blue-800/80 to-fuchsia-900/70 p-5 sm:p-7">
-          <div className="grid gap-6 md:grid-cols-[210px_minmax(0,1fr)] md:items-end">
-            <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-950/80 shadow-2xl">
-              {show.key === 'breakout' ? <img src="/bwb-bluewoods-logo.png" alt="BWB Breakout cover foundation" className="w-full bg-white p-5" /> : <span className="px-4 text-center text-5xl font-black tracking-tighter text-cyan-300">{show.name.split(' ').map((word) => word[0]).join('').slice(0, 3)}</span>}
-            </div>
+        {brand.art.banner && <img src={brand.art.banner} alt={show.name + ' studio banner'} className="block max-h-[22rem] w-full bg-slate-950 object-contain" />}
+        <div className={brand.art.banner ? 'border-t border-white/10 bg-slate-950 p-5 sm:p-7' : 'bg-gradient-to-br from-cyan-500/70 via-blue-800/80 to-fuchsia-900/70 p-5 sm:p-7'}>
+          <div className={brand.art.banner && !brand.art.cover && !brand.art.logo ? "grid gap-6" : "grid gap-6 md:grid-cols-[210px_minmax(0,1fr)] md:items-end"}>
+            {(!brand.art.banner || brand.art.cover || brand.art.logo) && <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-950/80 shadow-2xl">
+              {brand.art.cover || brand.art.logo
+                ? <img src={brand.art.cover || brand.art.logo} alt={show.name + ' cover artwork'} className="h-full w-full object-contain" />
+                : <span className="px-4 text-center text-5xl font-black tracking-tighter text-cyan-300">{show.name.split(' ').map((word) => word[0]).join('').slice(0, 3)}</span>}
+            </div>}
             <div>
               <span className="inline-flex rounded-full border border-white/20 bg-black/20 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-cyan-100">Blue Woods podcast studio</span>
               {show.key === 'breakout' && <span className="ml-2 inline-flex rounded-full border border-amber-200/40 bg-amber-300/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-amber-100">Working title</span>}
@@ -80,7 +85,10 @@ const PodcastShowStudio = ({
               <h2 className="mt-1 text-4xl font-black tracking-tight sm:text-6xl">{show.name}</h2>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-white/85">{show.description}</p>
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button className="rounded-full bg-cyan-300 text-slate-950 hover:bg-cyan-200" onClick={onStartIdea}><Play className="mr-2 h-4 w-4 fill-current" />Build next episode</Button>
+                 {canReviewSubmissions && <Button className="rounded-full bg-cyan-300 text-slate-950 hover:bg-cyan-200" onClick={() => {
+                  document.getElementById('podcast-season-plan')?.scrollIntoView({ block: 'start' });
+                  setNewEpisodeOpen(true);
+                }}><Play className="mr-2 h-4 w-4 fill-current" />Build next episode</Button>}
                 {showInbox && <Button asChild variant="outline" className="rounded-full bg-white text-slate-950">
                   <a href="#podcast-story-submissions"><Inbox className="mr-2 h-4 w-4" />Review submissions</a>
                 </Button>}
@@ -102,6 +110,7 @@ const PodcastShowStudio = ({
       </Card>}
 
       <nav aria-label="Podcast studio sections" className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" asChild><a href="#podcast-brand-assets">Brand assets</a></Button>
         <Button variant="outline" size="sm" asChild><a href="#podcast-season-plan">Season plan</a></Button>
         {showInbox && <Button variant="outline" size="sm" asChild><a href="#podcast-story-submissions">Story Inbox</a></Button>}
         <Button variant="outline" size="sm" asChild><a href="#podcast-episode-board">Episodes &amp; media</a></Button>
@@ -111,7 +120,7 @@ const PodcastShowStudio = ({
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,.55fr)]">
         <main className="min-w-0 space-y-5">
           <PodcastSeasonPlan key={show.key} showKey={show.key} ideas={ideas} canPlan={canReviewSubmissions}
-            onCreate={onCreatePlannedEpisode} onAssign={onAssignEpisode} onRecord={(id) => {
+            onCreate={onCreatePlannedEpisode} onAssign={onAssignEpisode} composerOpen={newEpisodeOpen} onComposerOpenChange={setNewEpisodeOpen} onRecord={(id) => {
               setEpisodeId(id);
               document.getElementById('podcast-recording-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }} />
@@ -180,6 +189,7 @@ const PodcastShowStudio = ({
                 : <span className="text-[10px] font-black uppercase text-slate-400">Not connected</span>}</div>)}
             </CardContent>
           </Card>
+          <PodcastBrandAssets show={show} canManage={canReviewSubmissions} brand={brand} />
         </aside>
       </div>
     </div>

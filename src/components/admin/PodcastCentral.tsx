@@ -173,7 +173,6 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
   const [newIdeaTargetDate, setNewIdeaTargetDate] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedShowKey = searchParams.get('show');
-  const [focusIdea, setFocusIdea] = useState(false);
 
   const setSelectedShowKey = (key: string | null) => {
     const next = new URLSearchParams(searchParams);
@@ -182,11 +181,6 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
     setSearchParams(next);
   };
 
-  useEffect(() => {
-    if (selectedShowKey || !focusIdea) return;
-    document.getElementById('podcast-idea-title')?.focus();
-    setFocusIdea(false);
-  }, [selectedShowKey, focusIdea]);
   const [newIdeaShowKey, setNewIdeaShowKey] = useState('breakout');
 
   const loadAssets = async () => {
@@ -317,10 +311,10 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
         ideas={ideas.filter((idea) => idea.show_key === selectedShow.key)}
         canReviewSubmissions={canReviewSubmissions}
         onBack={() => setSelectedShowKey(null)}
-        onCreatePlannedEpisode={async (title, year, quarter) => {
+        onCreatePlannedEpisode={async (title, year, quarter, concept, targetDate) => {
           if (!canReviewSubmissions) return null;
           const { data, error } = await supabase.from('bwb_podcast_ideas').insert({
-            title, show_key: selectedShow.key, season_year: year, season_quarter: quarter,
+            title, concept, target_date: targetDate, show_key: selectedShow.key, season_year: year, season_quarter: quarter,
             created_by_admin_user_id: adminUserId,
           }).select('id').single();
           if (error || !data?.id) return null;
@@ -344,11 +338,6 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
             .select('id').maybeSingle();
           await loadIdeas();
           return !error && Boolean(data);
-        }}
-        onStartIdea={() => {
-          setNewIdeaShowKey(selectedShow.key);
-          setFocusIdea(true);
-          setSelectedShowKey(null);
         }}
       />
     );
