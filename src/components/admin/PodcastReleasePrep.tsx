@@ -25,7 +25,106 @@ export function youtubeVideoId(value: string): string | null {
   } catch { return null; }
 }
 
-export default function PodcastReleasePrep({ ideaId, youtubeHandle }: { ideaId: string; youtubeHandle?: string }) {
+export type PodcastSocialDestination = { name: string; url: string };
+
+export function validSocialDestinations(destinations: PodcastSocialDestination[]) {
+  const seen = new Set<string>();
+  return destinations.flatMap(({ name, url }) => {
+    try {
+      const parsed = new URL(url);
+      if (!name.trim() || parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return [];
+      const href = parsed.href;
+      if (seen.has(href)) return [];
+      seen.add(href);
+      return [{ name: name.trim(), url: href }];
+    } catch { return []; }
+  });
+}
+
+export function podcastSocialComposer(profile: string, post: string, link: string): string | null {
+  const host = validSocialDestinations([{ name: 'Profile', url: profile }])[0];
+  if (!host) return null;
+  const hostname = new URL(host.url).hostname;
+  if (['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'].includes(hostname)) {
+    return 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text: post });
+  }
+  if (hostname === 'bsky.app') return 'https://bsky.app/intent/compose?' + new URLSearchParams({ text: post });
+  if (['facebook.com', 'www.facebook.com'].includes(hostname)) {
+    return 'https://www.facebook.com/sharer/sharer.php?' + new URLSearchParams({ u: link });
+  }
+  return null;
+}
+
+export function PodcastSocialHandoff({ destinations, readyLink, episodeTitle }: {
+  destinations: PodcastSocialDestination[];
+  readyLink: string;
+  episodeTitle?: string;
+}) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [caption, setCaption] = useState<string | null>(null);
+  const [copyStatus, setCopyStatus] = useState('');
+  const profiles = validSocialDestinations(destinations);
+  const chosen = profiles.filter((profile) => selected.has(profile.url));
+  const shareCaption = caption ?? (episodeTitle?.trim() ? `Watch: ${episodeTitle.trim()}` : 'Watch the episode');
+  const post = [shareCaption.trim(), readyLink].filter(Boolean).join('\n\n');
+
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyStatus(label);
+    } catch { setCopyStatus('Clipboard unavailable. Select and copy the text manually.'); }
+  }
+
+  return <div className="space-y-3 rounded-md border border-slate-200 bg-white p-3">
+    <p className="font-semibold">Social handoff</p>
+    <p className="text-sm text-slate-700">Confirm the YouTube link works signed out. Profile links are shortcuts, not signed-in connections. Nothing posts from BWB.</p>
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" asChild><a href={readyLink} target="_blank" rel="noopener noreferrer">Open watch link</a></Button>
+      <Button type="button" variant="outline" onClick={() => void copy(readyLink, 'Watch link copied.')}>Copy watch link</Button>
+    </div>
+    {profiles.length > 0 ? <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">Choose where to share</legend>
+      <div className="flex flex-wrap gap-3">
+        {profiles.map((profile) => <label className="flex items-center gap-1.5 text-sm" key={profile.url}>
+          <input type="checkbox" className="size-4" checked={selected.has(profile.url)} onChange={(event) => {
+            const checked = event.currentTarget.checked;
+            setSelected((before) => {
+              const next = new Set(before);
+              if (checked) next.add(profile.url);
+              else next.delete(profile.url);
+              return next;
+            });
+          }} />{profile.name}
+        </label>)}
+      </div>
+    </fieldset> : <p className="text-sm text-slate-600">No social profiles saved for this show. You can still copy the watch link or share text.</p>}
+    <label className="block space-y-1 text-sm font-semibold">Share caption
+      <Input value={shareCaption} onChange={(event) => setCaption(event.target.value)} />
+    </label>
+    <label className="block space-y-1 text-sm font-semibold">Share text with watch link
+      <textarea value={post} readOnly rows={3} onFocus={(event) => event.currentTarget.select()}
+        className="block w-full rounded-md border border-slate-200 bg-slate-50 p-2 text-sm font-normal" />
+    </label>
+    <Button type="button" variant="outline" onClick={() => void copy(post, 'Share text copied.')}>Copy share text</Button>
+    {chosen.length > 0 && <div className="space-y-2">
+      <p className="text-sm text-slate-700">Confirm the correct account before posting. Where no draft is available, open the profile and paste your copied text.</p>
+      <ul className="space-y-2">
+        {chosen.map((profile) => {
+          const composer = podcastSocialComposer(profile.url, post, readyLink);
+          return <li key={profile.url} className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" asChild><a href={profile.url} target="_blank" rel="noopener noreferrer">Open {profile.name} profile</a></Button>
+            {composer && <Button variant="outline" size="sm" asChild><a href={composer} target="_blank" rel="noopener noreferrer">Open {profile.name} share draft</a></Button>}
+          </li>;
+        })}
+      </ul>
+    </div>}
+    {copyStatus && <p role="status" className="text-sm text-slate-700">{copyStatus}</p>}
+  </div>;
+}
+
+export default function PodcastReleasePrep({ ideaId, youtubeHandle, socialDestinations = [], episodeTitle }: {
+  ideaId: string; youtubeHandle?: string; socialDestinations?: PodcastSocialDestination[]; episodeTitle?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const folder = `episodes/${ideaId}`;
   const [files, setFiles] = useState<FinalVideo[]>([]);
@@ -176,14 +275,7 @@ export default function PodcastReleasePrep({ ideaId, youtubeHandle }: { ideaId: 
             void save({ ...release, youtube_id: id });
           }}>Save watch link</Button>
         </div>}
-        {readyLink && <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
-          <p className="font-semibold">Social handoff</p>
-          <p className="text-sm text-slate-700">Confirm the YouTube link works signed out before sharing. Social publishing isn’t connected for this show. Use only its approved social profiles.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" asChild><a href={readyLink} target="_blank" rel="noreferrer">Open watch link</a></Button>
-            <Button type="button" variant="outline" onClick={() => void navigator.clipboard.writeText(readyLink).then(() => setNotice('Watch link copied.')).catch(() => setError('Couldn’t copy the link. Open it and copy from the address bar.'))}>Copy watch link</Button>
-          </div>
-        </div>}
+        {!loading && readyLink && <PodcastSocialHandoff key={readyLink} destinations={socialDestinations} readyLink={readyLink} episodeTitle={episodeTitle} />}
         {notice && <p role="status" className="text-sm text-emerald-800">{notice}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className="underline" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>Refresh</button></p>}
       </div>

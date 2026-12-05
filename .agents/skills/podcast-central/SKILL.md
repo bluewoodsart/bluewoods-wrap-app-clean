@@ -12,7 +12,6 @@ description: Set up and operate a show inside the Blue Woods Brands Podcast Cent
 5. Confirm approval and sharing scope before any vote, outreach, or release. Treat public publishing and account connection as separate work. Test the route through the UI the owner uses.
 
 ## Existing setup
-
 Use **Yur**, never **Your**, in GenX YurStory branding and taglines. The banner says **TELL YUR STORY** and **SUBMIT YUR STORY**. Preserve quoted contributor language.
 
 GenX YurStory uses the public site https://genxyurstory.com/ and the existing private GenX Story Inbox. Open the same inbox from the GenX studio, not a copy. Episode ideas remain separate and scoped to the show. Other shows should never fetch GenX submissions.
@@ -34,3 +33,9 @@ Use Edit episode details on the episode card to revise title, notes, target date
 Use Brand assets in the show studio to upload the banner, square cover, or logo. Use the published GenX website banner as the starting art. Studio artwork changes do not publish to the website or YouTube. Build next episode opens the episode idea form inside the current season plan; it must never navigate to the global Idea Bank.
 
 Each season is three months; the owner can set any supported episode count. Populate the visible slots from the saved target (not a fixed twelve). Leave empty slots as placeholders until named, preserve filled episodes if the target drops, and track video, script, guests and outreach separately. Saving preparation does not send invitations or publish.
+
+## First-time setup
+
+1. Build the brand: name the show and describe the audience. Save at least a logo or header before opening a new studio. A studio starter logo can be made in BWB or an existing logo uploaded. Label Website, YouTube, Facebook, Instagram, TikTok, LinkedIn and X artwork. Select any saved header as the BWB studio header; it does not update external pages. The default GenX artwork is a copy from the website, not verified YouTube art.
+2. Set up channels: save the show's .com and actual YouTube channel to mark launch basics ready. Missing channels do not block planning or recording once an asset exists. Social profiles are saved handoff links, not grant of publishing access. Existing shows remain available; change settings via Setup & channels.
+3. Open the studio: choose the first three-month season's start and an editable episode target, or set them later. A start date does not schedule a release. Fill episode slots, keep scripts/guests/outreach and raw media attached to the intended episode, and save the finished export separately. Link approved candidate GenX submissions privately by ID; linking is not consent to share. Publish to YouTube in the confirmed channel, save the real watch URL, then choose appropriate social destinations and review each manual share. Never represent a stored URL as an authenticated channel or publish automatically.

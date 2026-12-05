@@ -31,6 +31,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/lib/supabase';
 import PodcastIdeaMedia from './PodcastIdeaMedia';
 import PodcastShowStudio from './PodcastShowStudio';
+import PodcastSetupWizard from './PodcastSetupWizard';
+import { podcastSeasonForDate, podcastWebsite, podcastYoutube, type ShowSetup } from './podcastSetup';
 import type { Quarter } from './PodcastSeasonPlan';
 import type { EpisodeDetails } from './PodcastEpisodeEditor';
 
@@ -72,7 +74,7 @@ export interface PodcastIdea {
   updated_at: string;
 }
 
-const shows: PodcastShow[] = [
+const builtInShows: PodcastShow[] = [
   {
     key: 'genx-yurstory',
     name: 'GenX YurStory',
@@ -174,13 +176,71 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
   const [newIdeaTargetDate, setNewIdeaTargetDate] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedShowKey = searchParams.get('show');
+  const editSetup = searchParams.get('podcastSetup') === '1';
+  const [showProfiles, setShowProfiles] = useState<Record<string, ShowSetup>>({});
+  const [profileError, setProfileError] = useState('');
+  const [creatingShow, setCreatingShow] = useState(false);
+  const [showName, setShowName] = useState('');
+  const [showPremise, setShowPremise] = useState('');
+  const [workingShow, setWorkingShow] = useState(false);
+  const configuredShows = builtInShows.map((show): PodcastShow => {
+    const saved = showProfiles[show.key];
+    return !saved ? show : {...show, name:saved.show_name, description:saved.premise,
+      website:podcastWebsite(saved.website_url ?? '') ?? undefined,
+      youtubeChannel:podcastYoutube(saved.youtube_url ?? '') ?? undefined};
+  });
+  const shows: PodcastShow[] = configuredShows.concat(Object.values(showProfiles).filter((row)=>row.is_custom).map((row)=>({
+    key:row.show_key, name:row.show_name, description:row.premise, owner:'Blue Woods Brands',
+    website:podcastWebsite(row.website_url ?? '') ?? undefined,
+    youtubeChannel:podcastYoutube(row.youtube_url ?? '') ?? undefined,
+    status:'planned', accent:'border-cyan-200 bg-cyan-50',
+  })));
 
-  const setSelectedShowKey = (key: string | null) => {
+  const setSelectedShowKey = (key: string | null, setup = false) => {
     const next = new URLSearchParams(searchParams);
     if (key) next.set('show', key);
     else next.delete('show');
+    if (setup) next.set('podcastSetup','1');
+    else next.delete('podcastSetup');
     setSearchParams(next);
   };
+
+  useEffect(() => {
+    if (!canReviewSubmissions) return;
+    let active = true;
+    void (async () => {
+      try {
+        const {data,error}=await supabase.from('bwb_podcast_show_setup').select('*').limit(300);
+        if (error) throw error;
+        if (active) setShowProfiles((recent) => ({...Object.fromEntries((data ?? []).map((row) => [row.show_key,row as ShowSetup])), ...recent}));
+      } catch { if (active) setProfileError('Could not load saved show setup. Existing studios are still available.'); }
+    })();
+    return () => { active=false; };
+  }, [canReviewSubmissions]);
+
+  async function saveShowProfile(profile: ShowSetup) {
+    if (!canReviewSubmissions) return false;
+    const {updated_at:expected, ...values}=profile;
+    const edits={...values,updated_at:new Date().toISOString()};
+    const table=supabase.from('bwb_podcast_show_setup');
+    const change=expected ? table.update(edits).eq('show_key',values.show_key).eq('updated_at',expected) : table.insert(edits);
+    const {data,error}=await change.select('*').maybeSingle();
+    if (error || !data) return false;
+    setShowProfiles((old)=>({...old,[values.show_key]:data as ShowSetup}));
+    return true;
+  }
+
+  async function addShow() {
+    if (!canReviewSubmissions || workingShow || !showName.trim() || !showPremise.trim()) return;
+    setWorkingShow(true); setProfileError('');
+    const show_key='show-'+crypto.randomUUID().replace(/-/g,'');
+    try {
+      if (!(await saveShowProfile({show_key,is_custom:true,show_name:showName.trim(),premise:showPremise.trim(),
+        website_url:null,youtube_url:null,social_links:{},header_slot:null,studio_opened:false,first_season_date:null}))) throw new Error();
+      setCreatingShow(false); setShowName(''); setShowPremise(''); setSelectedShowKey(show_key,true);
+    } catch { setProfileError('Could not create your show. Try again.'); }
+    finally { setWorkingShow(false); }
+  }
 
   const [newIdeaShowKey, setNewIdeaShowKey] = useState('breakout');
 
@@ -305,6 +365,26 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
 
   const selectedShow = shows.find((show) => show.key === selectedShowKey);
   if (selectedShow) {
+    const profile: ShowSetup = showProfiles[selectedShow.key] ?? {show_key:selectedShow.key,is_custom:false,
+      show_name:selectedShow.name,premise:selectedShow.description,website_url:selectedShow.website ?? null,
+      youtube_url:selectedShow.youtubeChannel?.url ?? null,social_links:{},header_slot:null,studio_opened:true,first_season_date:null};
+    if (canReviewSubmissions && (editSetup || (profile.is_custom && !profile.studio_opened))) {
+      return <PodcastSetupWizard key={selectedShow.key} show={selectedShow} profile={profile} save={saveShowProfile}
+        onBack={()=>profile.is_custom && !profile.studio_opened ? setSelectedShowKey(null) : setSelectedShowKey(selectedShow.key)}
+        finish={async(updated, season)=>{
+          if(season){
+            const dates=podcastSeasonForDate(season.date);
+            if(!dates) return false;
+            const {error}=await supabase.from('bwb_podcast_season_plans').upsert({show_key:updated.show_key,
+              season_year:dates.year,season_quarter:dates.quarter,episode_goal:season.goal,start_date:season.date});
+            if(error) return false;
+          }
+          const opened={...updated,studio_opened:true,first_season_date:season?.date ?? updated.first_season_date};
+          if(!(await saveShowProfile(opened))) return false;
+          setSelectedShowKey(selectedShow.key);
+          return true;
+        }} />;
+    }
     return (
       <PodcastShowStudio
         key={selectedShow.key}
@@ -312,6 +392,9 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
         ideas={ideas.filter((idea) => idea.show_key === selectedShow.key)}
         canReviewSubmissions={canReviewSubmissions}
         onBack={() => setSelectedShowKey(null)}
+        setupProfile={profile}
+        onOpenSetup={canReviewSubmissions ? () => setSelectedShowKey(selectedShow.key, true) : undefined}
+        onChooseHeader={canReviewSubmissions ? (header_slot) => saveShowProfile({...profile,header_slot}) : undefined}
         onCreatePlannedEpisode={async (title, year, quarter, concept, targetDate, slot) => {
           if (!canReviewSubmissions) return null;
           const { data, error } = await supabase.from('bwb_podcast_ideas').insert({
@@ -430,10 +513,19 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
       </section>
 
       <section className="space-y-3">
-        <div>
-          <h3 className="text-xl font-black text-slate-950">Blue Woods podcast portfolio</h3>
-          <p className="mt-1 text-sm text-slate-600">Every show gets its own brand kit, channel connections, episode board, distribution history, and analytics.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h3 className="text-xl font-black text-slate-950">Blue Woods podcast portfolio</h3>
+            <p className="mt-1 text-sm text-slate-600">Set up a show, plan episodes, and prepare each release.</p></div>
+          {canReviewSubmissions && <Button type="button" onClick={()=>{setCreatingShow((open)=>!open);setProfileError('');}}><Plus className="mr-2 h-4 w-4" />New podcast</Button>}
         </div>
+        {profileError && <p role="alert" className="text-sm text-rose-800">{profileError}</p>}
+        {creatingShow && canReviewSubmissions && <Card><CardHeader><CardTitle>Start a new podcast</CardTitle></CardHeader><CardContent>
+          <form className="space-y-3" onSubmit={(event)=>{event.preventDefault();void addShow();}}>
+            <label className="block text-sm font-semibold">Show name<Input required autoFocus maxLength={120} value={showName} onChange={(e)=>setShowName(e.target.value)} /></label>
+            <label className="block text-sm font-semibold">Premise and audience<Textarea required maxLength={1600} value={showPremise} onChange={(e)=>setShowPremise(e.target.value)} /></label>
+            <Button type="submit" disabled={workingShow || !showName.trim() || !showPremise.trim()}>{workingShow ? 'Creating…' : 'Create show and start setup'}</Button>
+          </form>
+        </CardContent></Card>}
         <div className="grid gap-3 lg:grid-cols-2">
           {shows.map((show) => {
             const status = showStatus[show.status];
@@ -445,7 +537,7 @@ const PodcastCentral = ({ adminUserId, canReviewSubmissions, onOpenSocial, onOpe
                     <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${status.className}`}>{status.label}</span>
                   </div>
                   <p className="mt-3 text-sm leading-6 text-slate-700">{show.description}</p>
-                  <Button className="mt-4 w-full" variant="outline" onClick={() => setSelectedShowKey(show.key)}><Mic2 className="mr-2 h-4 w-4" />Open podcast studio</Button>
+                  <Button className="mt-4 w-full" variant="outline" onClick={() => setSelectedShowKey(show.key)}><Mic2 className="mr-2 h-4 w-4" />{showProfiles[show.key]?.is_custom && !showProfiles[show.key].studio_opened ? 'Continue podcast setup' : 'Open podcast studio'}</Button>
                 </CardContent>
               </Card>
             );

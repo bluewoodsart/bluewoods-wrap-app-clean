@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/lib/supabase';
 import type { PodcastIdea } from './PodcastCentral';
+import { podcastSeasonForDate } from './podcastSetup';
 import PodcastEpisodePrep, { type PrepStatus } from './PodcastEpisodePrep';
 
 export type Quarter = 1 | 2 | 3 | 4;
@@ -39,9 +40,9 @@ export function planningYearForDate(now = new Date()) {
 }
 
 export default function PodcastSeasonPlan({
-  showKey, ideas, canPlan, onCreate, onAssign, onRecord, composerOpen, onComposerOpenChange,
+  showKey, ideas, canPlan, initialSeasonDate, onCreate, onAssign, onRecord, composerOpen, onComposerOpenChange,
 }: {
-  showKey: string; ideas: PodcastIdea[]; canPlan: boolean;
+  showKey: string; ideas: PodcastIdea[]; canPlan: boolean; initialSeasonDate?: string | null;
   onCreate: (title: string, year: number, quarter: Quarter, concept: string, targetDate: string | null, slot: number) => Promise<string | null>;
   onAssign: (id: string, year: number, quarter: Quarter) => Promise<boolean>;
   onRecord: (id: string) => void;
@@ -49,8 +50,11 @@ export default function PodcastSeasonPlan({
   onComposerOpenChange: (open: boolean) => void;
 }) {
   const firstYear = planningYearForDate();
-  const [year, setYear] = useState(firstYear);
-  const [quarter, setQuarter] = useState<Quarter>(1);
+  const initialSeason = podcastSeasonForDate(initialSeasonDate ?? '');
+  const [year, setYear] = useState(initialSeason?.year ?? firstYear);
+  const [quarter, setQuarter] = useState<Quarter>(initialSeason?.quarter ?? 1);
+  const [starts, setStarts] = useState<Partial<Record<Quarter, string>>>({});
+  const [startInput, setStartInput] = useState('');
   const [goals, setGoals] = useState<Partial<Record<Quarter, number>>>({});
   const [goalInput, setGoalInput] = useState(String(defaultEpisodeGoal));
   const [title, setTitle] = useState('');
@@ -68,14 +72,15 @@ export default function PodcastSeasonPlan({
   useEffect(() => {
     if (!canPlan) return;
     let active = true;
-    setGoals({}); setLoading(true); setError('');
+    setGoals({}); setStarts({}); setLoading(true); setError('');
     void (async () => {
       try {
         const { data, error: readError } = await supabase.from('bwb_podcast_season_plans')
-          .select('season_quarter,episode_goal').eq('show_key', showKey).eq('season_year', year);
+          .select('season_quarter,episode_goal,start_date').eq('show_key', showKey).eq('season_year', year);
         if (!active) return;
         if (readError) throw readError;
         setGoals(Object.fromEntries((data ?? []).map((row) => [row.season_quarter, row.episode_goal])));
+        setStarts(Object.fromEntries((data ?? []).map((row) => [row.season_quarter, row.start_date ?? ''])));
       } catch {
         if (active) setError('Could not load saved episode targets for this year.');
       } finally { if (active) setLoading(false); }
@@ -84,6 +89,8 @@ export default function PodcastSeasonPlan({
   }, [canPlan, showKey, year]);
 
   useEffect(() => { setGoalInput(String(goals[quarter] ?? defaultEpisodeGoal)); setMessage(''); }, [goals, quarter, year]);
+
+  useEffect(() => { setStartInput(starts[quarter] ?? ''); }, [starts, quarter, year]);
 
   const planned = ideas.filter((idea) => idea.season_year === year && idea.season_quarter === quarter)
     .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '') || a.id.localeCompare(b.id));
@@ -128,12 +135,17 @@ export default function PodcastSeasonPlan({
   async function saveGoal() {
     const value = Number(goalInput);
     if (!Number.isInteger(value) || value < 1 || value > 100) { setError('Use an episode goal from 1 to 100.'); return; }
+    const startSeason = podcastSeasonForDate(startInput);
+    if (startInput && (startSeason?.year !== year || startSeason?.quarter !== quarter)) {
+      setError('Choose a date inside this season.'); return;
+    }
     setWorking(true); setError('');
     try {
       const { error: writeError } = await supabase.from('bwb_podcast_season_plans')
-        .upsert({ show_key: showKey, season_year: year, season_quarter: quarter, episode_goal: value });
+        .upsert({ show_key: showKey, season_year: year, season_quarter: quarter, episode_goal: value, start_date: startInput || null });
       if (writeError) throw writeError;
       setGoals((prev) => ({ ...prev, [quarter]: value }));
+      setStarts((prev) => ({ ...prev, [quarter]: startInput }));
     } catch { setError('Could not save the episode goal.'); }
     finally { setWorking(false); }
   }
@@ -144,7 +156,7 @@ export default function PodcastSeasonPlan({
       <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
         Plan year
         <select value={year} disabled={working} onChange={(event) => setYear(Number(event.target.value))} className="rounded-md border border-slate-300 bg-white px-2 py-1">
-          {[firstYear - 1, firstYear, firstYear + 1, firstYear + 2].map((value) => <option key={value}>{value}</option>)}
+          {[...new Set([firstYear - 1, firstYear, firstYear + 1, firstYear + 2, year])].sort((a,b)=>a-b).map((value) => <option key={value}>{value}</option>)}
         </select>
       </label>
       <div className="flex flex-wrap gap-2" aria-label="Quarterly seasons">{quarterlySeasons.map((_, index) => {
@@ -159,7 +171,10 @@ export default function PodcastSeasonPlan({
         <label className="text-sm font-semibold">Episode goal
           <Input className="w-24" inputMode="numeric" type="number" min={1} max={100} value={goalInput} disabled={working || loading} onChange={(event) => setGoalInput(event.target.value)} />
         </label>
-        <Button type="button" size="sm" variant="outline" disabled={working || loading || Number(goalInput) === goal} onClick={() => void saveGoal()}>Save goal</Button>
+        <label className="text-sm font-semibold">Season start (optional)
+          <Input type="date" value={startInput} disabled={working || loading} onChange={(e)=>setStartInput(e.target.value)} />
+        </label>
+        <Button type="button" size="sm" variant="outline" disabled={working || loading || (Number(goalInput) === goal && startInput === (starts[quarter] ?? ''))} onClick={() => void saveGoal()}>Save goal</Button>
       </div>}
       <ol aria-label="Episode slots" className="space-y-2">
         {slots.map(({ number, episode }) => episode ? renderEpisode(episode, number) : <li key={'slot-' + number} className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 text-sm">

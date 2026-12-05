@@ -13,6 +13,7 @@ const entry = buildSync({
       export { planningYearForDate, quarterlySeasons, defaultEpisodeGoal, buildSeasonSlots } from './src/components/admin/PodcastSeasonPlan';
       export { normalizeTakeMime } from './src/components/admin/PodcastEpisodeTakes';
       export { recordingExtension } from './src/components/admin/PodcastRecordingRoom';
+      export { podcastSeasonForDate, podcastWebsite, podcastYoutube, podcastSocial } from './src/components/admin/podcastSetup';
       export { youtubeVideoId } from './src/components/admin/PodcastReleasePrep';
       export const render = (show, permitted, ideas = []) => renderToStaticMarkup(
         <Studio show={show} ideas={ideas} canReviewSubmissions={permitted} onBack={() => {}} onCreatePlannedEpisode={async () => null} onAssignEpisode={async () => false} onSaveEpisode={async () => false} />
@@ -33,7 +34,7 @@ const entry = buildSync({
 }).outputFiles[0].text;
 const compiled = { exports: {} };
 new Function('require', 'module', 'exports', entry)(require, compiled, compiled.exports);
-const { render, youtubeVideoId, recordingExtension, planningYearForDate, quarterlySeasons, defaultEpisodeGoal, buildSeasonSlots } = compiled.exports;
+const { render, youtubeVideoId, recordingExtension, planningYearForDate, quarterlySeasons, defaultEpisodeGoal, buildSeasonSlots, podcastSeasonForDate, podcastWebsite, podcastYoutube, podcastSocial } = compiled.exports;
 const genx = {
   key: 'genx-yurstory', name: 'GenX YurStory', owner: 'Blue Woods Brands',
   description: 'Test', youtubeChannel: { handle: '@Genxyurstory', url: 'https://www.youtube.com/@Genxyurstory' }, website: 'https://genxyurstory.com/', intake: { source: 'genx-story-inbox' },
@@ -125,10 +126,11 @@ test('owner can edit existing episode details without replacing recorded media',
 test('GenX studio includes the exact website banner and a Brand assets section', () => {
   const html = render(genx, true);
   assert.match(html, /href="#podcast-brand-assets"/);
-  assert.match(html, /src="\/podcast-brand\/genx-yurstory\/channel-banner\.webp"/);
+  assert.match(html, /src="\/podcast-brand\/genx-yurstory\/channel-banner\.webp\?v=yur"/);
   assert.match(html, /Download original website banner/);
-  assert.match(html, /Upload studio banner/);
-  assert.doesNotMatch(render(genx, false), /Upload studio banner/);
+  assert.match(html, /Original GenX website artwork/);
+  assert.match(html, /Upload youtube header/);
+  assert.doesNotMatch(render(genx, false), /Upload youtube header/);
 });
 
 test('saved slot goal scales without deleting existing episodes', () => {
@@ -144,4 +146,17 @@ test('filled season slots show the four production checks and media link', () =>
   const html = render(genx, true, [{id:'filled',title:'Episode detail',status:'idea',season_year:seasonYear,season_quarter:1,season_slot:1}]);
   for (const label of ['Video','Script','Guests','Outreach']) assert.match(html,new RegExp(label+': To do'));
   assert.match(html, /id="podcast-episode-filled"/);
+});
+
+test('setup checks .com sites, YouTube channels, social hosts, and true calendar dates', () => {
+  assert.equal(podcastWebsite('showname.com'), 'https://showname.com/');
+  assert.equal(podcastWebsite('https://showname.net'), null);
+  assert.equal(podcastWebsite('https://showname.com@unrelated.test'), null);
+  assert.equal(podcastYoutube('@Genxyurstory').url, 'https://www.youtube.com/@Genxyurstory');
+  assert.equal(podcastYoutube('https://www.youtube.com/watch?v=abcdefghijk'), null);
+  assert.equal(podcastYoutube('https://youtube.com.unrelated.test/@Genxyurstory'), null);
+  assert.equal(podcastSocial('facebook', 'https://www.facebook.com/showname'), 'https://www.facebook.com/showname');
+  assert.equal(podcastSocial('facebook', 'https://www.instagram.com/showname'), null);
+  assert.deepEqual(podcastSeasonForDate('2027-08-01'), {year:2027, quarter:3});
+  assert.equal(podcastSeasonForDate('2027-02-30'), null);
 });
