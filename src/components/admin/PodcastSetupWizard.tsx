@@ -135,7 +135,7 @@ export default function PodcastSetupWizard({show, profile, save, finish, onBack}
               if(!alreadyOpen && (!Number.isInteger(count) || count<1 || count>100)) return setError('Use an episode goal from 1 to 100.');
               if(!alreadyOpen && start && !podcastSeasonForDate(start)) return setError('Use a valid first season date between 2020 and 2100.');
               if(!alreadyOpen && !start && count!==3) return setError('Pick a season start date to save a custom goal now, or set it in the studio.');
-              await guarded(()=>finish(profile,!alreadyOpen && start ? {date:start,goal:count}:null));
+              await guarded(()=>finish({...profile, header_slot: profile.header_slot ?? brand.headerSlot},!alreadyOpen && start ? {date:start,goal:count}:null));
             }}>{alreadyOpen ? 'Return to studio' : 'Open podcast studio'}</Button>
           </div>
         </>}

@@ -129,6 +129,7 @@ test('GenX studio includes the exact website banner and a Brand assets section',
   assert.match(html, /src="\/podcast-brand\/genx-yurstory\/channel-banner\.webp\?v=yur"/);
   assert.match(html, /Download original website banner/);
   assert.match(html, /Original GenX website artwork/);
+  assert.match(html, /Studio header source: Website header/);
   assert.match(html, /Upload youtube header/);
   assert.doesNotMatch(render(genx, false), /Upload youtube header/);
 });
