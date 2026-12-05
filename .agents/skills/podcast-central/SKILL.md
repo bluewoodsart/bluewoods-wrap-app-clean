@@ -13,6 +13,8 @@ description: Set up and operate a show inside the Blue Woods Brands Podcast Cent
 
 ## Existing setup
 
+Use **Yur**, never **Your**, in GenX YurStory branding and taglines. The banner says **TELL YUR STORY** and **SUBMIT YUR STORY**. Preserve quoted contributor language.
+
 GenX YurStory uses the public site https://genxyurstory.com/ and the existing private GenX Story Inbox. Open the same inbox from the GenX studio, not a copy. Episode ideas remain separate and scoped to the show. Other shows should never fetch GenX submissions.
 
 ## Release preparation
