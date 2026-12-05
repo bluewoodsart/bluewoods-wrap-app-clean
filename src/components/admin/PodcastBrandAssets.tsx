@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/lib/supabase';
 import type { PodcastShow } from './PodcastCentral';
 
-export const genxWebsiteBanner = '/podcast-brand/genx-yurstory/channel-banner.webp';
+export const genxWebsiteBanner = '/podcast-brand/genx-yurstory/channel-banner.webp?v=yur';
 const bucket = 'bwb-podcast-brand';
 const sizeLimit = 5 * 1024 * 1024;
 const types = new Set(['image/webp', 'image/png', 'image/jpeg']);
