@@ -52,6 +52,7 @@ const PodcastShowStudio = ({
   const [newEpisodeOpen, setNewEpisodeOpen] = useState(false);
   const brand = usePodcastBrand(show.key, canReviewSubmissions, setupProfile?.header_slot);
   const [takesVersion, setTakesVersion] = useState(0);
+  const [seasonPlanVersion, setSeasonPlanVersion] = useState(0);
   const [storyLinksVersion, setStoryLinksVersion] = useState(0);
   const hasChannels = Boolean(show.website && show.youtubeChannel);
   const socialDestinations = savedSocialDestinations(setupProfile?.social_links);
@@ -114,12 +115,13 @@ const PodcastShowStudio = ({
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,.55fr)]">
         <main className="min-w-0 space-y-5">
           <PodcastSeasonPlan key={show.key} showKey={show.key} ideas={ideas} canPlan={canReviewSubmissions} initialSeasonDate={setupProfile?.first_season_date}
-            onCreate={onCreatePlannedEpisode} onAssign={onAssignEpisode} composerOpen={newEpisodeOpen} onComposerOpenChange={setNewEpisodeOpen} onRecord={(id) => {
+            onGoalSaved={() => setSeasonPlanVersion((version) => version + 1)} onCreate={onCreatePlannedEpisode} onAssign={onAssignEpisode} composerOpen={newEpisodeOpen} onComposerOpenChange={setNewEpisodeOpen} onRecord={(id) => {
               setEpisodeId(id);
               document.getElementById('podcast-recording-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }} />
           {showInbox && <div id="podcast-story-submissions" className="scroll-mt-5">
-            <GenXStoryInbox showVoterPanel={false} podcastEpisodes={ideas.map(({id,title})=>({id,title}))} onPodcastLinksChange={()=>setStoryLinksVersion((v)=>v+1)} />
+            <GenXStoryInbox showVoterPanel={false} podcastPlan={{ ideas, showKey: show.key, initialSeasonDate: setupProfile?.first_season_date,
+              revision: seasonPlanVersion, createEpisode: onCreatePlannedEpisode }} onPodcastLinksChange={()=>setStoryLinksVersion((v)=>v+1)} />
           </div>}
           <Card id="podcast-episode-board" className="scroll-mt-5 border-slate-200 shadow-sm">
             <CardHeader>
@@ -127,10 +129,10 @@ const PodcastShowStudio = ({
             </CardHeader>
             <CardContent className="space-y-3">
               {ideas.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center"><p className="font-black text-slate-950">This studio is ready for its first episode.</p><p className="mt-1 text-sm text-slate-600">Add the idea in Podcast Central, then its complete media folder will appear here.</p></div>}
-              {ideas.map((idea, index) => (
+              {ideas.map((idea) => (
                 <div key={idea.id} id={'podcast-episode-' + idea.id} className="scroll-mt-5 rounded-xl border border-slate-200 bg-white p-4">
                   <div className="flex flex-wrap items-start gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-sm font-black text-cyan-300">{String(index + 1).padStart(2, '0')}</div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-sm font-black text-cyan-300">{idea.season_slot ? String(idea.season_slot).padStart(2, '0') : '—'}</div>
                     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black text-slate-950">{idea.title}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black uppercase text-slate-600">{idea.status}</span></div><p className="mt-1 text-sm leading-6 text-slate-600">{idea.concept}</p>{idea.target_date && <p className="mt-2 flex items-center gap-1 text-xs font-black text-amber-800"><CalendarDays className="h-3.5 w-3.5" />Target {formatTargetDate(idea.target_date)}</p>}</div>
                   </div>
                   {canReviewSubmissions && <PodcastEpisodeEditor idea={idea} onSave={onSaveEpisode} />}

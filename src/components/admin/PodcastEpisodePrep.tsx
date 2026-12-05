@@ -7,7 +7,7 @@ export const prepFields = [
   { title: 'Video', notes: 'video_notes', done: 'video_done', max: 4000, placeholder: 'Footage needed, editor notes, or video link' },
   { title: 'Script', notes: 'script_notes', done: 'script_done', max: 30000, placeholder: 'Write or paste the script, or note where it lives' },
   { title: 'Guests', notes: 'guest_names', done: 'guests_done', max: 4000, placeholder: 'Who’s involved, who’s invited, and who’s confirmed' },
-  { title: 'Outreach', notes: 'outreach_notes', done: 'outreach_done', max: 8000, placeholder: 'When you reached out, replies, and next follow-up' },
+  { title: 'Outreach', notes: 'outreach_notes', done: 'outreach_done', max: 8000, placeholder: 'Proposed or confirmed recording time (with time zone), replies, and next follow-up' },
 ] as const;
 
 type DoneKey = typeof prepFields[number]['done'];

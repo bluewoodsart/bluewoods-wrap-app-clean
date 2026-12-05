@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import type { PodcastIdea } from './PodcastCentral';
+import { buildSeasonSlots, defaultEpisodeGoal, planningYearForDate, quarterlySeasons, type Quarter } from './PodcastSeasonPlan';
 import { supabase } from '@/lib/supabase';
 import GenXVoterPanel from './GenXVoterPanel';
 import { genxStoryCardId, genxStoryIdFromHash } from './PodcastLinkedStories';
@@ -61,17 +64,38 @@ function StoryRecording({ path }: { path: string }) {
 }
 
 const storyFields = 'id,name,email,title,story,allow_contact,subscribe_newsletter,status,created_at,media_path';
-type LinkableEpisode = { id: string; title: string };
+type PodcastPlan = {
+  ideas: PodcastIdea[];
+  showKey: string;
+  initialSeasonDate?: string | null;
+  revision: number;
+  createEpisode: (title: string, year: number, quarter: Quarter, concept: string, targetDate: string | null, slot: number) => Promise<string | null>;
+};
+type SeasonGoal = { season_year: number; season_quarter: Quarter; episode_goal: number };
 
-function StoryEpisodeLink({ storyId, episodes, onChange }: {
-  storyId: string;
-  episodes: LinkableEpisode[];
+function StoryEpisodeLink({ story, plan, onChange }: {
+  story: Story;
+  plan: PodcastPlan;
   onChange?: () => void;
 }) {
+  const storyId = story.id;
+  const [goals, setGoals] = useState<SeasonGoal[]>([]);
+  const firstYear = planningYearForDate();
+  const [year, setYear] = useState(Number(plan.initialSeasonDate?.slice(0, 4)) || firstYear);
+  const [quarter, setQuarter] = useState<Quarter>(1);
+  const [title, setTitle] = useState((story.title ?? '').trim().slice(0, 120) || 'Untitled story');
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [linked, setLinked] = useState<string | null>(null);
   const [choice, setChoice] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [busy, setBusy] = useState(false);
+  const linkedEpisode = plan.ideas.find(({ id }) => id === linked);
+  useEffect(() => {
+    if (linkedEpisode?.season_year && linkedEpisode.season_quarter) {
+      setYear(linkedEpisode.season_year);
+      setQuarter(linkedEpisode.season_quarter);
+    }
+  }, [linkedEpisode?.season_year, linkedEpisode?.season_quarter]);
   const [retry, setRetry] = useState(0);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -81,12 +105,16 @@ function StoryEpisodeLink({ storyId, episodes, onChange }: {
     setState('loading');
     void (async () => {
       try {
-        const { data, error: readError } = await supabase.from('bwb_podcast_genx_story_links')
-          .select('episode_id').eq('story_id', storyId).maybeSingle();
-        if (readError) throw readError;
+        const [linkResult, goalResult] = await Promise.all([
+          supabase.from('bwb_podcast_genx_story_links').select('episode_id').eq('story_id', storyId).maybeSingle(),
+          supabase.from('bwb_podcast_season_plans').select('season_year,season_quarter,episode_goal').eq('show_key', plan.showKey),
+        ]);
+        if (linkResult.error || goalResult.error) throw new Error('Could not load planning details');
         if (active) {
-          setLinked(data?.episode_id ?? null);
-          setChoice(data?.episode_id ?? '');
+          const episodeId = linkResult.data?.episode_id ?? null;
+          setGoals(goalResult.data ?? []);
+          setLinked(episodeId);
+          setChoice(episodeId ?? '');
           setState('ready');
         }
       } catch {
@@ -94,13 +122,32 @@ function StoryEpisodeLink({ storyId, episodes, onChange }: {
       }
     })();
     return () => { active = false; };
-  }, [storyId, retry]);
+  }, [storyId, retry, plan.showKey, plan.revision]);
 
-  const saveLink = async (episodeId: string | null) => {
-    if (busy || state !== 'ready' || episodeId === linked ||
-        (episodeId !== null && !episodes.some(({ id }) => id === episodeId))) return;
+  const years = [...new Set([firstYear - 1, firstYear, firstYear + 1, firstYear + 2, year,
+    ...goals.map((goal) => goal.season_year),
+    ...plan.ideas.flatMap((idea) => idea.season_year ? [idea.season_year] : []),
+  ])].sort((a, b) => a - b);
+  const planned = plan.ideas.filter((idea) => idea.season_year === year && idea.season_quarter === quarter)
+    .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '') || a.id.localeCompare(b.id));
+  const goal = goals.find((row) => row.season_year === year && row.season_quarter === quarter);
+  const { slots, outside } = buildSeasonSlots(goal?.episode_goal ?? defaultEpisodeGoal, planned);
+  const unassigned = plan.ideas.filter((idea) => !idea.season_year || !idea.season_quarter);
+  const openSlot = slots.find(({ number, episode }) => !episode && choice === 'slot-' + number);
+  const canSaveChoice = openSlot ? Boolean(title.trim())
+    : Boolean(choice && (choice === createdId || plan.ideas.some(({ id }) => id === choice)));
+
+  const saveLink = async (requestedId: string | null) => {
+    if (busy || state !== 'ready' || (requestedId !== null && !canSaveChoice)) return;
+    let episodeId = requestedId;
     setBusy(true); setError(''); setMessage('');
     try {
+      if (openSlot && requestedId === choice) {
+        episodeId = await plan.createEpisode(title.trim(), year, quarter, '', null, openSlot.number);
+        if (!episodeId) throw new Error('create');
+        setCreatedId(episodeId);
+        setChoice(episodeId);
+      }
       const { data, error: saveError } = episodeId
         ? await supabase.from('bwb_podcast_genx_story_links')
           .upsert({ story_id: storyId, episode_id: episodeId }, { onConflict: 'story_id' })
@@ -108,12 +155,16 @@ function StoryEpisodeLink({ storyId, episodes, onChange }: {
         : await supabase.from('bwb_podcast_genx_story_links')
           .delete().eq('story_id', storyId).eq('episode_id', linked ?? '').select('episode_id').maybeSingle();
       if (saveError || !data) throw new Error('Link not saved');
+      setCreatedId(null);
       setLinked(episodeId);
       setChoice(episodeId ?? '');
       setMessage(episodeId ? 'Story linked privately.' : 'Story unlinked from the episode.');
       onChange?.();
-    } catch {
-      setError('Could not save the episode link. Refresh the link and try again.');
+    } catch (failure) {
+      setError(failure instanceof Error && failure.message === 'create'
+        ? 'Could not fill this slot. Refresh the studio to check whether it is still open.'
+        : openSlot && episodeId ? 'Episode created. Select Save episode link to finish linking this story.'
+        : 'Could not save the episode link. Try again or refresh the link.');
     } finally {
       setBusy(false);
     }
@@ -121,7 +172,7 @@ function StoryEpisodeLink({ storyId, episodes, onChange }: {
 
   return <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
     <h4 className="font-semibold text-slate-950">Link to GenX episode</h4>
-    <p className="text-sm text-slate-600">Keep a private reference to this submission. Linking does not change consent or publish anything.</p>
+    <p className="text-sm text-slate-600">Choose an episode or fill an open slot. The submission stays private in Story Inbox.</p>
     {state === 'loading' && <p role="status" className="text-sm text-slate-600">Checking episode link…</p>}
     {state === 'error' && <>
       <p role="alert" className="text-sm text-rose-700">Could not load the episode link.</p>
@@ -129,20 +180,42 @@ function StoryEpisodeLink({ storyId, episodes, onChange }: {
     </>}
     {state === 'ready' && <>
       {linked && <p className="text-sm text-slate-700">Linked to <a href={'#podcast-episode-' + linked}
-        className="font-semibold text-cyan-800 underline">{episodes.find(({ id }) => id === linked)?.title || 'episode'}</a>.</p>}
-      {episodes.length ? <div className="flex flex-wrap items-end gap-2">
+        className="font-semibold text-cyan-800 underline">{plan.ideas.find(({ id }) => id === linked)?.title || 'episode'}</a>. Set an episode target date in its details. Track guest outreach and recording time in the season checklist.</p>}
+      <div className="grid gap-2 sm:grid-cols-2">
         <label className="min-w-0 text-sm font-semibold text-slate-700">
-          Episode
-          <select value={choice} onChange={(event) => setChoice(event.target.value)} disabled={busy}
-            className="mt-1 block max-w-full rounded-md border border-slate-300 bg-white p-2">
-            <option value="">Choose an episode</option>
-            {episodes.map(({ id, title }) => <option value={id} key={id}>{title}</option>)}
+          Plan year
+          <select value={year} disabled={busy} onChange={(event) => { setYear(Number(event.target.value)); setChoice(''); }}
+            className="mt-1 block w-full rounded-md border border-slate-300 bg-white p-2">
+            {years.map((value) => <option key={value}>{value}</option>)}
           </select>
         </label>
-        <Button type="button" size="sm" disabled={!choice || choice === linked || busy}
-          onClick={() => void saveLink(choice)}>{busy ? 'Saving…' : 'Save episode link'}</Button>
-      </div> : <p className="text-sm text-slate-600">Create an episode in the <a href="#podcast-season-plan"
-        className="font-semibold text-cyan-800 underline">season plan</a> first.</p>}
+        <label className="min-w-0 text-sm font-semibold text-slate-700">
+          Season
+          <select value={quarter} disabled={busy} onChange={(event) => { setQuarter(Number(event.target.value) as Quarter); setChoice(''); }}
+            className="mt-1 block w-full rounded-md border border-slate-300 bg-white p-2">
+            {quarterlySeasons.map((months, index) => <option key={months} value={index + 1}>Season {index + 1} · {months}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className="block min-w-0 text-sm font-semibold text-slate-700">
+        Episode
+        <select value={choice} onChange={(event) => setChoice(event.target.value)} disabled={busy}
+          className="mt-1 block w-full rounded-md border border-slate-300 bg-white p-2">
+          <option value="">Choose an episode</option>
+          {[...slots, ...outside].map(({ number, episode }) => (
+            <option value={episode?.id ?? 'slot-' + number} key={number}>Episode {number} · {episode?.title ?? 'Open slot'}</option>
+          ))}
+          {unassigned.length > 0 && <optgroup label="Unassigned episodes">
+            {unassigned.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+          </optgroup>}
+          {createdId && !plan.ideas.some(({ id }) => id === createdId) && <option value={createdId}>{title}</option>}
+        </select>
+      </label>
+      {openSlot && <label className="block text-sm font-semibold">Episode name
+        <Input value={title} maxLength={120} disabled={busy} onChange={(event) => setTitle(event.target.value)} />
+      </label>}
+      <Button type="button" size="sm" disabled={!canSaveChoice || choice === linked || busy}
+        onClick={() => void saveLink(choice)}>{busy ? 'Saving…' : openSlot ? 'Create episode and link story' : 'Save episode link'}</Button>
       {linked && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void saveLink(null)}>Unlink from episode</Button>}
     </>}
     {error && <div className="space-y-1"><p role="alert" className="text-sm text-rose-700">{error}</p>
@@ -152,9 +225,9 @@ function StoryEpisodeLink({ storyId, episodes, onChange }: {
   </div>;
 }
 
-export default function GenXStoryInbox({ showVoterPanel = true, podcastEpisodes, onPodcastLinksChange }: {
+export default function GenXStoryInbox({ showVoterPanel = true, podcastPlan, onPodcastLinksChange }: {
   showVoterPanel?: boolean;
-  podcastEpisodes?: LinkableEpisode[];
+  podcastPlan?: PodcastPlan;
   onPodcastLinksChange?: () => void;
 } = {}) {
   const [stories, setStories] = useState<Story[]>([]);
@@ -166,7 +239,7 @@ export default function GenXStoryInbox({ showVoterPanel = true, podcastEpisodes,
   const [expanded, setExpanded] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
-  const linkingEnabled = podcastEpisodes !== undefined;
+  const linkingEnabled = podcastPlan !== undefined;
 
   useEffect(() => {
     if (!linkingEnabled) return;
@@ -252,7 +325,7 @@ export default function GenXStoryInbox({ showVoterPanel = true, podcastEpisodes,
               <p className="mt-3 break-words text-sm text-slate-700">{story.email} · {story.allow_contact ? 'Contact permitted' : 'No contact permission'} · {story.subscribe_newsletter ? 'Requested episode updates' : 'No updates requested'}</p>
               {story.story?.trim() && <p className="mt-4 whitespace-pre-wrap break-words">{story.story}</p>}
               {story.media_path && <StoryRecording path={story.media_path} />}
-              {podcastEpisodes && <StoryEpisodeLink storyId={story.id} episodes={podcastEpisodes} onChange={onPodcastLinksChange} />}
+              {podcastPlan && <StoryEpisodeLink story={story} plan={podcastPlan} onChange={onPodcastLinksChange} />}
             </>}
           </div>
         </article>
