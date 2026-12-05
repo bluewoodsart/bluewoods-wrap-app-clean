@@ -30,3 +30,5 @@ Every show has four three-month seasons in the plan year, with an editable goal 
 Use Edit episode details on the episode card to revise title, notes, target date or season while retaining its identity, recordings and exports. A target date is planning only.
 
 Use Brand assets in the show studio to upload the banner, square cover, or logo. Use the published GenX website banner as the starting art. Studio artwork changes do not publish to the website or YouTube. Build next episode opens the episode idea form inside the current season plan; it must never navigate to the global Idea Bank.
+
+Each season is three months; the owner can set any supported episode count. Populate the visible slots from the saved target (not a fixed twelve). Leave empty slots as placeholders until named, preserve filled episodes if the target drops, and track video, script, guests and outreach separately. Saving preparation does not send invitations or publish.
