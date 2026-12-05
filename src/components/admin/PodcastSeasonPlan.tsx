@@ -40,9 +40,10 @@ export function planningYearForDate(now = new Date()) {
 }
 
 export default function PodcastSeasonPlan({
-  showKey, ideas, canPlan, initialSeasonDate, onCreate, onAssign, onRecord, composerOpen, onComposerOpenChange,
+  showKey, ideas, canPlan, initialSeasonDate, onGoalSaved, onCreate, onAssign, onRecord, composerOpen, onComposerOpenChange,
 }: {
   showKey: string; ideas: PodcastIdea[]; canPlan: boolean; initialSeasonDate?: string | null;
+  onGoalSaved?: () => void;
   onCreate: (title: string, year: number, quarter: Quarter, concept: string, targetDate: string | null, slot: number) => Promise<string | null>;
   onAssign: (id: string, year: number, quarter: Quarter) => Promise<boolean>;
   onRecord: (id: string) => void;
@@ -146,6 +147,7 @@ export default function PodcastSeasonPlan({
       if (writeError) throw writeError;
       setGoals((prev) => ({ ...prev, [quarter]: value }));
       setStarts((prev) => ({ ...prev, [quarter]: startInput }));
+      onGoalSaved?.();
     } catch { setError('Could not save the episode goal.'); }
     finally { setWorking(false); }
   }
