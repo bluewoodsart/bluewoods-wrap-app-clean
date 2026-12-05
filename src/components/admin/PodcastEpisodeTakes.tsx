@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useEffect, useState } from 'react';
 import { Upload } from 'tus-js-client';
 import { Button } from '@/components/ui/button';
@@ -103,4 +104,3 @@ export default function PodcastEpisodeTakes({ episodeId, revision }: { episodeId
     </div>}
   </details>;
 }
-
