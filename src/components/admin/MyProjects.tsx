@@ -147,8 +147,9 @@ const projects: Project[] = [
     "name": "Philly Me Up Water Ice",
     "liveUrl": "https://phillymeup.slapwrapz.com",
     "description": "Water ice orders and the staff order queue.",
-    "backend": "https://phillymeup.slapwrapz.com/phillymeup/staff",
-    "note": "Existing staff queue (truck PIN required). Receives customer names, flavors, instructions, order status, and estimated wait times. Customers pay at pickup.",
+    "backend": "/admin?tab=projects&project=philly-me-up",
+    "backendLabel": "Open Brand Workspace",
+    "note": "Owner brand workspace and truck proof guidance. The restaurant staff queue remains separate.",
     "initials": "PM",
     "platform": "ChatGPT Sites"
   },
