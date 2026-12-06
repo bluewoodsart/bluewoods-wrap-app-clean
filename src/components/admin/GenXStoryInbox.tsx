@@ -5,6 +5,7 @@ import type { PodcastIdea } from './PodcastCentral';
 import { buildSeasonSlots, defaultEpisodeGoal, planningYearForDate, quarterlySeasons, type Quarter } from './PodcastSeasonPlan';
 import { supabase } from '@/lib/supabase';
 import GenXVoterPanel from './GenXVoterPanel';
+import GenXFeedPublishing from './GenXFeedPublishing';
 import { genxStoryCardId, genxStoryIdFromHash } from './PodcastLinkedStories';
 
 type Story = {
@@ -304,7 +305,7 @@ export default function GenXStoryInbox({ showVoterPanel = true, podcastPlan, onP
       <div className="rounded-xl bg-slate-950 p-5 text-white sm:p-7">
         <p className="text-sm font-semibold uppercase tracking-widest text-rose-300">GenX YurStory · Owner only</p>
         <h2 id="genx-inbox-title" className="mt-2 text-3xl font-bold">Story Inbox</h2>
-        <p className="mt-2 text-slate-200">Read stories and play recordings privately. Nothing is published here.</p>
+        <p className="mt-2 text-slate-200">Read submissions privately. You choose if a separate, cleared version goes to the public feed.</p>
       </div>
       <Button type="button" variant="outline" disabled={loading} onClick={() => { setPage(0); setRefresh((n) => n + 1); }}>Refresh stories</Button>
       {focus && <Button type="button" variant="outline" className="ml-2" onClick={returnToInbox}>Back to all stories</Button>}
@@ -325,6 +326,7 @@ export default function GenXStoryInbox({ showVoterPanel = true, podcastPlan, onP
               <p className="mt-3 break-words text-sm text-slate-700">{story.email} · {story.allow_contact ? 'Contact permitted' : 'No contact permission'} · {story.subscribe_newsletter ? 'Requested episode updates' : 'No updates requested'}</p>
               {story.story?.trim() && <p className="mt-4 whitespace-pre-wrap break-words">{story.story}</p>}
               {story.media_path && <StoryRecording path={story.media_path} />}
+              <GenXFeedPublishing key={story.id} submissionId={story.id} />
               {podcastPlan && <StoryEpisodeLink story={story} plan={podcastPlan} onChange={onPodcastLinksChange} />}
             </>}
           </div>
