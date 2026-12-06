@@ -731,10 +731,16 @@ const CustomerProofPortal = () => {
         )}
       </div>
       <Dialog open={Boolean(imagePreview)} onOpenChange={(open) => !open && setImagePreview(null)}>
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-6xl overflow-y-auto bg-slate-950 p-2 sm:p-4">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none overflow-y-auto bg-slate-950 p-2 sm:p-4">
           <DialogTitle className="sr-only">{imagePreview?.alt || 'Proof image preview'}</DialogTitle>
           <DialogDescription className="sr-only">Close this preview to return to the proof at the same position.</DialogDescription>
           <Button type="button" size="icon" variant="secondary" className="absolute right-3 top-3 z-10" onClick={() => setImagePreview(null)} aria-label="Close image preview"><X className="h-5 w-5" /></Button>
+          {imagePreview && (
+            <a href={imagePreview.src} target="_blank" rel="noopener noreferrer"
+              className="mr-12 w-fit rounded px-2 py-1 text-sm text-white underline">
+              Open full-resolution image
+            </a>
+          )}
           {imagePreview && <img src={imagePreview.src} alt={imagePreview.alt} className="max-h-[calc(100dvh-3rem)] w-full object-contain" />}
         </DialogContent>
       </Dialog>
