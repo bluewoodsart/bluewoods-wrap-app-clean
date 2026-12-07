@@ -21,6 +21,7 @@ import { runMobileTouchAction } from '@/lib/mobileTouch';
 import { clearClientAuthStorage, isClientForceLoggedOut, markClientForceLoggedOut } from '@/lib/repTracking';
 import AdminStatus from './AdminStatus';
 import StickerStoreSettings from '@/components/admin/StickerStoreSettings';
+import BingoBeatLibrary from '@/components/admin/BingoBeatLibrary';
 import MyProjects from '@/components/admin/MyProjects';
 import GenXStoryInbox from '@/components/admin/GenXStoryInbox';
 
@@ -439,6 +440,9 @@ const Admin = () => {
             {selectedProject === 'genx-yurstory' ? <div className="space-y-4">
               <Button asChild variant="outline"><Link to="/admin?tab=projects">Back to My Projects</Link></Button>
               <GenXStoryInbox />
+            </div> : selectedProject === 'bingobeat' ? <div className="space-y-4">
+              <Button asChild variant="outline"><Link to="/admin?tab=projects">Back to My Projects</Link></Button>
+              <BingoBeatLibrary key={adminUser.auth_user_id} ownerId={adminUser.auth_user_id} />
             </div> : <MyProjects />}
           </TabsContent>}
           <TabsContent value="clients" className="mt-0">
