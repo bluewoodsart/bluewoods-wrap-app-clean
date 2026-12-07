@@ -19,6 +19,17 @@ interface Project {
 // Update this inventory when a project is built, published, or its backend is verified.
 const projects: Project[] = [
   {
+    id: 'bingobeat',
+    name: 'BingoBeat',
+    liveUrl: 'https://www.slapwrapz.com/music-bingo',
+    description: 'Music bingo player and private song preparation.',
+    backend: '/admin?tab=projects&project=bingobeat',
+    backendLabel: 'Open Song Library',
+    note: 'The owner-only library is a test workspace. The public game is a separate demo.',
+    initials: 'BB',
+    platform: 'BWB / Vercel',
+  },
+  {
     id: 'appgprj_6b0b65448a8c8191a4edad5afe0f57c9',
     name: 'GenX YurStory',
     liveUrl: 'https://genx-yurstory.bluewoodsart.chatgpt.site',
