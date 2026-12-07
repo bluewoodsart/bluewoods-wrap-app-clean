@@ -35,3 +35,15 @@ test('keeps the project backend behind the existing owner tab and leaves the pla
   assert.match(admin, /adminUser\.role === 'owner_admin' && <TabsContent value="projects"[\s\S]+selectedProject === 'bingobeat'[\s\S]+<BingoBeatLibrary/);
   assert.doesNotMatch(fs.readFileSync('src/pages/MusicBingo.tsx', 'utf8'), /bwb_bingo_song_drafts|bwb-bingo-private-audio/);
 });
+
+test('routes browser microphone containers and ignores case, accents and punctuation in guesses', () => {
+  const { bingoRecordingExtension, bingoGuessMatches, bingoRecordingMs } = unit.exports;
+  assert.equal(bingoRecordingExtension('audio/webm;codecs=opus'), 'webm');
+  assert.equal(bingoRecordingExtension('audio/mp4;codecs=mp4a.40.2'), 'm4a');
+  assert.equal(bingoRecordingExtension('audio/ogg'), 'ogg');
+  assert.equal(bingoRecordingExtension('video/mp4'), null);
+  assert.equal(bingoRecordingMs, 15000);
+  assert.equal(bingoGuessMatches(' BÉYONCÉ -- Test! ', 'beyonce test'), true);
+  assert.equal(bingoGuessMatches('any guess', ''), false);
+  assert.equal(bingoGuessMatches('almost', 'almost there'), false);
+});

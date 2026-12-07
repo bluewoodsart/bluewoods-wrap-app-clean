@@ -2,6 +2,8 @@ const clipTypes = {
   mp3: 'audio/mpeg',
   wav: 'audio/wav',
   m4a: 'audio/mp4',
+  webm: 'audio/webm',
+  ogg: 'audio/ogg',
 } as const;
 
 export const bingoClipMaxBytes = 25 * 1024 * 1024;
@@ -10,7 +12,7 @@ export const bingoPrivateBucket = 'bwb-bingo-private-audio';
 export function bingoClipType(name: string, bytes: number) {
   const extension = name.split('.').pop()?.toLowerCase() ?? '';
   if (!Object.prototype.hasOwnProperty.call(clipTypes, extension) || bytes <= 0 || bytes > bingoClipMaxBytes) {
-    throw new Error('Choose an MP3, WAV, or M4A clip up to 25 MB.');
+    throw new Error('Choose an MP3, WAV, M4A, WebM, or Ogg audio clip up to 25 MB.');
   }
   return { extension, mime: clipTypes[extension as keyof typeof clipTypes] };
 }
@@ -34,4 +36,20 @@ export function bingoTestWave() {
     w.setInt16(44 + i * 2, Math.round(2800 * fade * Math.sin(2 * Math.PI * 440 * i / rate)), true);
   }
   return bytes;
+}
+
+export function bingoGuessMatches(guess: string, answer: string) {
+  const simplify = (text: string) => text.normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const normalized = simplify(answer);
+  return !!normalized && simplify(guess) === normalized;
+}
+
+export const bingoRecordingMs = 15_000;
+export const bingoRecordingMimeTypes = [
+  'audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus',
+];
+export function bingoRecordingExtension(mimeType: string) {
+  const mime = mimeType.toLowerCase().split(';')[0].trim();
+  return mime === 'audio/webm' ? 'webm' : mime === 'audio/mp4' ? 'm4a' : mime === 'audio/ogg' ? 'ogg' : null;
 }
