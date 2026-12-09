@@ -3,6 +3,7 @@ import { Upload as TusUpload } from 'tus-js-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
+import PodcastFacebookDraft from './PodcastFacebookDraft';
 
 const bucket = 'bwb-podcast-final';
 const maxFileSize = 50 * 1024 * 1024;
@@ -122,8 +123,8 @@ export function PodcastSocialHandoff({ destinations, readyLink, episodeTitle }: 
   </div>;
 }
 
-export default function PodcastReleasePrep({ ideaId, youtubeHandle, socialDestinations = [], episodeTitle }: {
-  ideaId: string; youtubeHandle?: string; socialDestinations?: PodcastSocialDestination[]; episodeTitle?: string;
+export default function PodcastReleasePrep({ ideaId, youtubeHandle, socialDestinations = [], episodeTitle, showFacebookDraft = false }: {
+  ideaId: string; youtubeHandle?: string; socialDestinations?: PodcastSocialDestination[]; episodeTitle?: string; showFacebookDraft?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const folder = `episodes/${ideaId}`;
@@ -257,6 +258,7 @@ export default function PodcastReleasePrep({ ideaId, youtubeHandle, socialDestin
           </div>
         ))}
         {playback && <div className="space-y-2"><video className="max-h-80 w-full bg-slate-950" src={playback} controls playsInline preload="metadata" aria-label="Finished video preview" /><a href={playback} target="_blank" rel="noreferrer" className="text-sm underline">Open video file</a></div>}
+        {showFacebookDraft && !loading && <PodcastFacebookDraft key={ideaId} ideaId={ideaId} clips={files} />}
         {selectedAvailable && <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
           <p className="font-semibold">YouTube handoff</p>
           <p className="text-sm text-slate-700">Upload the selected file in YouTube Studio yourself. {youtubeHandle ? `Confirm you’re signed in to ${youtubeHandle} first.` : 'Confirm the correct channel first.'} Paste its watch link here when it’s ready to share.</p>
