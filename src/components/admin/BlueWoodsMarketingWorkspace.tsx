@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import SeoExecutionBoard from '@/components/admin/SeoExecutionBoard';
 import ServicePageMediaManager from '@/components/admin/ServicePageMediaManager';
 import SocialChannelDirectory from '@/components/admin/SocialChannelDirectory';
+import { useBwbTheme } from '@/components/bwb/useBwbTheme';
 import MomentumEngine from '@/components/admin/MomentumEngine';
 import PodcastCentral from '@/components/admin/PodcastCentral';
 import BrandPortfolio from '@/components/admin/BrandPortfolio';
@@ -377,6 +378,8 @@ const workspaceSections: Record<Exclude<SectionId, 'marketing'>, { eyebrow: stri
 
 const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', adminUserId, canReviewPodcastSubmissions, onSectionChange }: { initialSection?: SectionId; adminUserId: string; canReviewPodcastSubmissions: boolean; onSectionChange?: (section: SectionId) => void }) => {
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
+  const theme = useBwbTheme();
+  const isMomentum = activeSection === 'momentum' && canReviewPodcastSubmissions;
 
   useEffect(() => {
     setActiveSection(initialSection);
@@ -467,7 +470,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
   );
 
   const renderSection = () => {
-    if (activeSection === 'momentum') return canReviewPodcastSubmissions ? <MomentumEngine /> : null;
+    if (activeSection === 'momentum') return canReviewPodcastSubmissions ? <MomentumEngine appearance={theme} /> : null;
     if (activeSection === 'email-leads') return <MarketingProspectWorkspace />;
     if (activeSection === 'marketing') return renderMarketing();
     const section = workspaceSections[activeSection];
@@ -550,9 +553,9 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
   };
 
   return (
-    <div className="space-y-5">
-      <section className="overflow-hidden rounded-3xl border border-slate-950/20 bg-slate-950 text-white shadow-lg">
-        <div className="h-2 bg-cyan-400" />
+    <div className="space-y-5" data-bwb-theme={isMomentum ? theme.theme : undefined}>
+      <section className="bwb-elevated overflow-hidden rounded-3xl border border-slate-950/20 bg-slate-950 text-white shadow-lg">
+        <div className="bwb-rail h-2 bg-cyan-400" />
         <div className="grid gap-6 px-5 py-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:px-8 md:py-9">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -560,7 +563,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
               <span className="rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-cyan-100">BWB Main Admin</span>
             </div>
             <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Blue Woods Brands</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-200">Company marketing, brand systems, websites, lead campaigns, content, reps, approvals, and assets in one owner workspace.</p>
+            <p className="bwb-muted mt-2 max-w-3xl text-sm leading-6 text-slate-200">Company marketing, brand systems, websites, lead campaigns, content, reps, approvals, and assets in one owner workspace.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button variant="outline" asChild className="border-white/30 bg-white/10 text-white hover:bg-white hover:text-slate-950">
@@ -575,9 +578,9 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[270px_minmax(0,1fr)]">
         <aside className="min-w-0 xl:sticky xl:top-4 xl:self-start">
-          <Card className="border-slate-200 shadow-sm">
-            <CardHeader className="border-b border-slate-200 py-4">
-              <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">BWB Workspace</p>
+          <Card className="bwb-panel border-slate-200 shadow-sm">
+            <CardHeader className="bwb-panel border-b border-slate-200 py-4">
+              <p className="text-xs font-black uppercase tracking-[0.14em] bwb-eyebrow text-slate-500">BWB Workspace</p>
             </CardHeader>
             <CardContent className="p-2">
               <div className="flex gap-2 overflow-x-auto pb-2 xl:block xl:space-y-1 xl:overflow-visible xl:pb-0">
@@ -589,7 +592,8 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
                       key={item.id}
                       type="button"
                       onClick={() => selectSection(item.id)}
-                      className={`flex min-h-11 min-w-max items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition xl:w-full ${selected ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`}
+                      aria-current={selected ? 'page' : undefined}
+                      className={`bwb-nav-link flex min-h-11 min-w-max items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition xl:w-full ${selected ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`}
                     >
                       <Icon className={`h-4 w-4 shrink-0 ${selected ? 'text-cyan-300' : 'text-slate-500'}`} />
                       <span>{item.label}</span>
@@ -601,7 +605,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
           </Card>
         </aside>
 
-        <main className="min-w-0 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <main className="bwb-frame min-w-0 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           {renderSection()}
         </main>
       </div>
