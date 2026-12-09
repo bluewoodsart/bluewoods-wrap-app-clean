@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { BwbProgress, BwbThemeToggle } from '@/components/bwb/BwbTheme';
+import type { useBwbTheme } from '@/components/bwb/useBwbTheme';
 import MomentumCalendar, { type CalendarItem } from './MomentumCalendar';
 import { supabase } from '@/lib/supabase';
 import { actionable, dayKey, dimensions, groups, isWin, labels, pending, scheduled, shiftDay, skills, validDay, victories, type Entry, type State } from './momentumModel';
@@ -10,10 +12,10 @@ const views = ['Today', 'Tomorrow', 'Calendar', 'Goals', 'Daily Victory Report',
 const recording = '/admin?tab=marketing&section=podcasts&show=press-play#podcast-recording-room';
 const dateLabel = (date: string) => date ? new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z')) : '';
 const dates = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
-const field = 'w-full min-w-0 rounded-md border border-slate-300 bg-white p-2 text-sm';
-const list = (items: Entry[]) => items.length ? <ul className="list-disc space-y-1 pl-5 text-sm">{items.map(r => <li key={r.id}>{r.title}{r.momentum_note ? ': ' + r.momentum_note : ''}</li>)}</ul> : <p className="text-sm text-slate-500">None recorded.</p>;
+const field = 'bwb-field w-full min-w-0 rounded-md border border-slate-300 bg-white p-2 text-sm';
+const list = (items: Entry[]) => items.length ? <ul className="list-disc space-y-1 pl-5 text-sm">{items.map(r => <li key={r.id}>{r.title}{r.momentum_note ? ': ' + r.momentum_note : ''}</li>)}</ul> : <p className="text-sm bwb-muted text-slate-500">None recorded.</p>;
 
-export default function MomentumEngine() {
+export default function MomentumEngine({appearance}:{appearance:ReturnType<typeof useBwbTheme>}) {
   const [now, setNow] = useState(dayKey);
   useEffect(() => { const t = window.setInterval(() => setNow(dayKey()), 30_000); return () => window.clearInterval(t); }, []);
   const tomorrow = shiftDay(now, 1);
@@ -108,24 +110,24 @@ export default function MomentumEngine() {
   const next = visible.filter(r => r.momentum_kind === 'task' && actionable(r.momentum_state))[0];
   const wins = victories(rows, day);
   const deferred = rows.filter(r => r.momentum_history.some(h => h.state === 'deferred' && (h.from_date === day || (!h.from_date && dayKey(new Date(h.at)) === day))));
-  const renderRow = (row: Entry) => <li key={row.id} className="min-w-0 space-y-2 rounded-xl border border-slate-200 p-3">
-    <p className="text-xs font-semibold text-slate-600">{row.momentum_project} · {labels[row.momentum_state]}{row.momentum_parent ? ' · Smaller step' : ''}{row.due_date < now && pending(row.momentum_state) ? ' · Carryover' : ''}</p>
+  const renderRow = (row: Entry) => <li key={row.id} data-bwb-outcome={isWin(row.momentum_state) ? 'victory' : row.momentum_state} className="bwb-row min-w-0 space-y-2 rounded-xl border border-slate-200 p-3">
+    <p className="bwb-status-label text-xs font-semibold bwb-muted text-slate-600">{row.momentum_project} · {labels[row.momentum_state]}{row.momentum_parent ? ' · Smaller step' : ''}{row.due_date < now && pending(row.momentum_state) ? ' · Carryover' : ''}</p>
     <h3 className="break-words font-bold">{row.title}</h3>
-    {row.details && <p className="whitespace-pre-wrap break-words text-sm text-slate-600">{row.details}</p>}
-    {row.momentum_note && <p className="break-words text-sm text-slate-600">{row.momentum_note}</p>}
+    {row.details && <p className="whitespace-pre-wrap break-words text-sm bwb-muted text-slate-600">{row.details}</p>}
+    {row.momentum_note && <p className="break-words text-sm bwb-muted text-slate-600">{row.momentum_note}</p>}
     {row.momentum_answer && <p className="whitespace-pre-wrap break-words text-sm">{row.momentum_answer}</p>}
     {actions(row)}
   </li>;
   const equipment = visible.filter(r => r.category === 'equipment');
   return <section className="min-w-0 space-y-5" aria-label="Momentum">
-    <header><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Owner Command Center</p><h2 className="text-3xl font-black">Momentum</h2><p className="text-sm text-slate-600">One actionable step at a time. Dates use Eastern time.</p></header>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="bwb-eyebrow text-xs font-bold uppercase tracking-widest text-cyan-700">Owner Command Center</p><h2 className="bwb-heading text-3xl font-black">Momentum</h2><p className="text-sm bwb-muted text-slate-600">One actionable step at a time. Dates use Eastern time.</p></div><BwbThemeToggle {...appearance}/></header>
     <nav aria-label="Momentum views" className="flex flex-wrap gap-2">{views.map(v => <Button key={v} type="button" size="sm" variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => changeView(v)}>{v}</Button>)}</nav>
-    {error && <p role="alert" className="text-sm text-rose-800">{error} <button type="button" className="underline" onClick={() => {setError(''); void reload().catch(() => setError('Could not refresh Momentum.'));}}>Refresh</button></p>}
-    {status && <p role="status" className="text-sm font-semibold text-emerald-800">{status}</p>}
+    {error && <p role="alert" className="bwb-error text-sm text-rose-800">{error} <button type="button" className="underline" onClick={() => {setError(''); void reload().catch(() => setError('Could not refresh Momentum.'));}}>Refresh</button></p>}
+    {status && <p role="status" className="bwb-victory text-sm font-semibold text-emerald-800">{status}</p>}
     {loading ? <p role="status">Loading Momentum…</p> : <>
-      {['Today','Tomorrow','Daily Victory Report'].includes(view) && <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{dateLabel(day)}</p>{view === 'Daily Victory Report' && <label className="text-sm">Choose date <input className="rounded border p-1" type="date" value={selected} onChange={e => dates(e.target.value) && setSelected(e.target.value)} /></label>}</div>}
-      {view === 'Today' && <Card className="border-cyan-300 bg-cyan-50"><CardHeader><p className="text-xs font-black uppercase tracking-widest text-cyan-800">Your next microstep</p><CardTitle>{next?.title ?? 'No actionable steps due today'}</CardTitle></CardHeader><CardContent>{next && actions(next,true)}</CardContent></Card>}
-      {edit && <form className="space-y-3 rounded-lg border bg-slate-50 p-4" onSubmit={e => {
+      {['Today','Tomorrow','Daily Victory Report'].includes(view) && <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{dateLabel(day)}</p>{view === 'Daily Victory Report' && <label className="text-sm">Choose date <input className="bwb-field rounded border p-1" type="date" value={selected} onChange={e => dates(e.target.value) && setSelected(e.target.value)} /></label>}</div>}
+      {view === 'Today' && <Card className="bwb-elevated bwb-emphasis border-cyan-300 bg-cyan-50"><CardHeader><p className="text-xs font-black uppercase tracking-widest bwb-eyebrow text-cyan-800">Your next microstep</p><CardTitle>{next?.title ?? 'No actionable steps due today'}</CardTitle></CardHeader><CardContent>{next && actions(next,true)}</CardContent></Card>}
+      {edit && <form className="bwb-elevated space-y-3 rounded-lg border bg-slate-50 p-4" onSubmit={e => {
         e.preventDefault();
         const value = edit.text.trim();
         if (edit.action === 'split') { const children = [...new Set(value.split('\n').map(s => s.trim()).filter(Boolean))]; if (children.length < 2 || children.length > 8 || children.some(s => s.length > 240)) {setError('Enter 2 to 8 different steps, one per line, up to 240 characters each.');return;} void save(edit.row,{},children); }
@@ -141,22 +143,22 @@ export default function MomentumEngine() {
       </form>}
       {view === 'Calendar' && <MomentumCalendar rows={rows} today={now} date={selected} selectDate={setCalendarDate} renderRow={renderRow} addItem={addCalendarItem} busy={busy}/>}
       {['Today','Tomorrow'].includes(view) && <>
-        {!!equipment.length && <Card className="border-amber-300 bg-amber-50"><CardHeader><CardTitle>Equipment before leaving</CardTitle></CardHeader><CardContent><ul className="space-y-2">{equipment.map(renderRow)}</ul></CardContent></Card>}
+        {!!equipment.length && <Card className="bwb-elevated border-amber-300 bg-amber-50"><CardHeader><CardTitle>Equipment before leaving</CardTitle></CardHeader><CardContent><ul className="space-y-2">{equipment.map(renderRow)}</ul></CardContent></Card>}
         <h3 className="text-lg font-bold">Steps and exercises</h3>
-        {visible.length ? <ul className="space-y-2">{visible.filter(r => r.category !== 'equipment').map(renderRow)}</ul> : <p className="text-sm text-slate-600">No steps scheduled for this date.</p>}
+        {visible.length ? <ul className="space-y-2">{visible.filter(r => r.category !== 'equipment').map(renderRow)}</ul> : <p className="text-sm bwb-muted text-slate-600">No steps scheduled for this date.</p>}
       </>}
-      {view === 'Goals' && <div className="grid gap-3 sm:grid-cols-2">{groups(rows,'Goal').map(([goal,items]) => <Card key={goal}><CardHeader><CardTitle>{goal}</CardTitle></CardHeader><CardContent className="space-y-2"><p className="text-sm">{items.filter(r=>isWin(r.momentum_state)).length} completed · {items.filter(r=>pending(r.momentum_state)).length} remaining</p>{list(items.filter(r=>pending(r.momentum_state)).sort((a,b)=>a.priority-b.priority).slice(0,4))}</CardContent></Card>)}</div>}
+      {view === 'Goals' && <div className="grid gap-3 sm:grid-cols-2">{groups(rows,'Goal').map(([goal,items]) => <Card className="bwb-panel" key={goal}><CardHeader><CardTitle>{goal}</CardTitle></CardHeader><CardContent className="space-y-2"><p className="text-sm"><span className="bwb-victory">{items.filter(r=>isWin(r.momentum_state)).length} completed</span> · {items.filter(r=>pending(r.momentum_state)).length} remaining</p><BwbProgress label={goal} value={items.filter(r=>isWin(r.momentum_state)).length} total={items.filter(r=>isWin(r.momentum_state)||pending(r.momentum_state)).length}/>{list(items.filter(r=>pending(r.momentum_state)).sort((a,b)=>a.priority-b.priority).slice(0,4))}</CardContent></Card>)}</div>}
       {view === 'Daily Victory Report' && <div className="space-y-4">
         <label className="text-sm">Group victories by <select className={field} value={dimension} onChange={e => setDimension(e.target.value as keyof typeof dimensions)}>{Object.keys(dimensions).map(key=><option key={key}>{key}</option>)}</select></label>
-        <h3 className="text-xl font-bold">{wins.length} {wins.length === 1 ? 'victory' : 'victories'}</h3>
+        <h3 className="bwb-achievement text-xl font-bold">{wins.length} {wins.length === 1 ? 'victory' : 'victories'}</h3>
         {groups(wins,dimension).map(([k,items])=><div key={k}><h4 className="font-bold">{k}</h4>{list(items)}</div>)}
-        <h3 className="font-bold">Lessons learned</h3>{wins.some(r=>r.momentum_answer) ? <ul className="list-disc pl-5 text-sm">{wins.filter(r=>r.momentum_answer).map(r=><li key={r.id}>{r.momentum_answer}</li>)}</ul> : <p className="text-sm text-slate-500">None recorded.</p>}
+        <h3 className="font-bold">Lessons learned</h3>{wins.some(r=>r.momentum_answer) ? <ul className="list-disc pl-5 text-sm">{wins.filter(r=>r.momentum_answer).map(r=><li key={r.id}>{r.momentum_answer}</li>)}</ul> : <p className="text-sm bwb-muted text-slate-500">None recorded.</p>}
         <h3 className="font-bold">Problems solved</h3>{list(wins.filter(r=>r.momentum_skill==='Problem-solving'))}
         <h3 className="font-bold">Deferred activities</h3>{list(deferred)}
         <h3 className="font-bold">Blockers</h3>{list(visible.filter(r=>r.momentum_state==='blocked'))}
         <h3 className="font-bold">Next day’s priorities</h3>{list(scheduled(rows,shiftDay(day,1)).filter(r=>pending(r.momentum_state)))}
       </div>}
-      {view === 'Skill Forest' && <div className="grid gap-3 sm:grid-cols-2">{skills.map(skill => <Card key={skill}><CardHeader><CardTitle>{skill}</CardTitle></CardHeader><CardContent><p className="mb-2 text-xs text-slate-600">Completed work is evidence, not a mastery rating.</p>{list(rows.filter(r=>r.momentum_skill===skill && isWin(r.momentum_state) && r.momentum_kind==='task'))}</CardContent></Card>)}</div>}
+      {view === 'Skill Forest' && <div className="grid gap-3 sm:grid-cols-2">{skills.map(skill => <Card className="bwb-panel" key={skill}><CardHeader><CardTitle>{skill}</CardTitle></CardHeader><CardContent><p className="mb-2 text-xs bwb-muted text-slate-600">Completed work is evidence, not a mastery rating.</p>{list(rows.filter(r=>r.momentum_skill===skill && isWin(r.momentum_state) && r.momentum_kind==='task'))}</CardContent></Card>)}</div>}
     </>}
   </section>;
 }

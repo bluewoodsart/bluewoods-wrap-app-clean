@@ -1,0 +1,100 @@
+/* Shared BWB palette. Only surfaces that opt in use the Midnight presentation. */
+:root {
+  --bwb-background: #080F20;
+  --bwb-card: #131F33;
+  --bwb-elevated: #14273C;
+  --bwb-cyan: #67E8F9;
+  --bwb-victory: #86EFAC;
+  --bwb-gold: #FCD34D;
+  --bwb-text: #F1F5F9;
+  --bwb-secondary: #94A3B8;
+  --bwb-border: #26364C;
+  --bwb-danger: #FDA4AF;
+}
+[data-bwb-theme="midnight"] {
+  color-scheme: dark;
+  color: var(--bwb-text);
+  background: var(--bwb-background);
+  border-radius: 1.5rem;
+  /* Adapt existing Tailwind/shadcn roles without replacing their components. */
+  --background: 221 60% 8%;
+  --foreground: 210 40% 96%;
+  --card: 218 46% 14%;
+  --card-foreground: 210 40% 96%;
+  --primary: 187 92% 69%;
+  --primary-foreground: 221 60% 8%;
+  --secondary: 212 50% 16%;
+  --secondary-foreground: 210 40% 96%;
+  --accent: 212 50% 16%;
+  --accent-foreground: 187 92% 69%;
+  --muted: 212 50% 16%;
+  --muted-foreground: 215 20% 65%;
+  --input: 215 28% 40%;
+  --ring: 187 92% 69%;
+  --border: 215 33% 22%;
+}
+[data-bwb-theme="midnight"] .bwb-panel,
+[data-bwb-theme="midnight"] .bwb-row {
+  background: var(--bwb-card);
+  border-color: var(--bwb-border);
+  color: var(--bwb-text);
+}
+[data-bwb-theme="midnight"] .bwb-frame {
+  background: var(--bwb-background);
+  border-color: var(--bwb-border);
+}
+[data-bwb-theme="midnight"] .bwb-elevated {
+  background: var(--bwb-elevated);
+  border-color: var(--bwb-border);
+  color: var(--bwb-text);
+}
+[data-bwb-theme="midnight"] .bwb-emphasis { border-color: var(--bwb-cyan); }
+[data-bwb-theme="midnight"] .bwb-heading,
+[data-bwb-theme="midnight"] .bwb-eyebrow { color: var(--bwb-cyan); }
+[data-bwb-theme="midnight"] .bwb-muted { color: var(--bwb-secondary); }
+[data-bwb-theme="midnight"] .bwb-victory,
+[data-bwb-theme="midnight"] [data-bwb-outcome="victory"] .bwb-status-label { color: var(--bwb-victory); }
+[data-bwb-theme="midnight"] .bwb-achievement { color: var(--bwb-gold); }
+[data-bwb-theme="midnight"] .bwb-error,
+[data-bwb-theme="midnight"] [data-bwb-outcome="blocked"] .bwb-status-label { color: var(--bwb-danger); }
+[data-bwb-theme="midnight"] .bwb-rail { background: var(--bwb-cyan); }
+[data-bwb-theme="midnight"] .bwb-nav-link { color: var(--bwb-text); }
+[data-bwb-theme="midnight"] .bwb-nav-link:hover,
+[data-bwb-theme="midnight"] .bwb-nav-link[aria-current="page"] {
+  background: var(--bwb-elevated);
+  color: var(--bwb-cyan);
+}
+[data-bwb-theme="midnight"] .bwb-nav-link svg { color: var(--bwb-cyan); }
+[data-bwb-theme="midnight"] :is(input, select, textarea).bwb-field {
+  background: var(--bwb-background);
+  color: var(--bwb-text);
+  border-color: var(--bwb-secondary);
+}
+[data-bwb-theme="midnight"] :is(button, a).bg-primary,
+[data-bwb-theme="midnight"] .bwb-action {
+  background: var(--bwb-cyan);
+  color: var(--bwb-background);
+}
+[data-bwb-theme="midnight"] :is(button, a).bg-primary:not(:disabled):hover,
+[data-bwb-theme="midnight"] .bwb-action:not(:disabled):hover { background: #A5F3FC; }
+[data-bwb-theme="midnight"] :is(button,a,input,textarea,select,summary):focus-visible {
+  outline: 2px solid var(--bwb-cyan);
+  outline-offset: 2px;
+}
+[data-bwb-theme="midnight"] .bwb-calendar-day {
+  background: var(--bwb-card);
+  color: var(--bwb-text);
+  border-color: var(--bwb-border);
+}
+[data-bwb-theme="midnight"] .bwb-calendar-day[data-outside="true"] { color: var(--bwb-secondary); }
+[data-bwb-theme="midnight"] .bwb-calendar-day[aria-current="date"] .bwb-calendar-number { color: var(--bwb-cyan); }
+[data-bwb-theme="midnight"] .bwb-calendar-day:hover,
+[data-bwb-theme="midnight"] .bwb-calendar-day[aria-pressed="true"] { background: var(--bwb-elevated); }
+[data-bwb-theme="midnight"] .bwb-calendar-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--bwb-cyan); }
+[data-bwb-theme="midnight"] .bwb-calendar-pill {
+  background: var(--bwb-elevated);
+  color: var(--bwb-cyan);
+}
+[data-bwb-theme="midnight"] .bwb-calendar-pill[data-kind="appointment"] { color: #DDD6FE; }
+[data-bwb-theme="midnight"] .bwb-appointment-label { color: #DDD6FE; }
+[data-bwb-theme="midnight"] .bwb-progress { accent-color: var(--bwb-victory); }
