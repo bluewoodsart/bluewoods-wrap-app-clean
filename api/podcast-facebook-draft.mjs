@@ -15,7 +15,7 @@ async function handle(req, res) {
   const auth = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '');
   if (!auth) return respond(401, { error: 'Sign in as a BWB owner.' });
   const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY;
   if (!url || !key) return respond(503, { error: 'The Facebook draft service is not configured.' });
   const admin = connect(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: user, error: userError } = await admin.auth.getUser(auth[1]);
