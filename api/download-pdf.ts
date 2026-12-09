@@ -1,4 +1,5 @@
 import stickerStore from '../server/sticker-handler.js';
+import podcastFacebookDraft from '../server/podcast-facebook-draft.mjs';
 export const config = { api: { bodyParser: false } };
 interface ApiRequest {
   method?: string;
@@ -25,6 +26,7 @@ const isAllowedPdfUrl = (value: string) => {
 };
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.query?.podcast_facebook_draft === '1') return podcastFacebookDraft(req, res);
   if (req.query?.sticker_store === '1') return stickerStore(req, res);
   if (req.method !== 'GET') return res.status(405).send('Method not allowed');
   const rawUrl = req.query?.url;
