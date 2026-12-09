@@ -139,7 +139,7 @@ const PodcastShowStudio = ({
                   {showInbox && <PodcastLinkedStories episodeId={idea.id} revision={storyLinksVersion} />}
                   <PodcastIdeaMedia ideaId={idea.id} ideaTitle={idea.title} />
                   {canReviewSubmissions && <PodcastEpisodeTakes episodeId={idea.id} revision={takesVersion} />}
-                  {canReviewSubmissions && <PodcastReleasePrep ideaId={idea.id} youtubeHandle={show.youtubeChannel?.handle} episodeTitle={idea.title} socialDestinations={socialDestinations} />}
+                  {canReviewSubmissions && <PodcastReleasePrep ideaId={idea.id} showFacebookDraft={show.key === 'press-play'} youtubeHandle={show.youtubeChannel?.handle} episodeTitle={idea.title} socialDestinations={socialDestinations} />}
                 </div>
               ))}
             </CardContent>
