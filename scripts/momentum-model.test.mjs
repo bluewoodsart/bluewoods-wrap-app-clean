@@ -20,3 +20,14 @@ test('the report counts a task once and preserves distinct outcomes', () => {
   assert.deepEqual(win.map(r=>r.id),['done','already']);
   assert.equal(groups(win,'Project')[0][1].length,2);
 });
+
+test('calendar ranges start Monday and span month and year boundaries', async () => {
+  const {calendarDays,monthShift,validDay}=await import('../src/components/admin/momentumModel.ts');
+  assert.deepEqual(calendarDays('2026-12-16','week'),['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20']);
+  const month=calendarDays('2026-12-16','month');
+  assert.equal(month[0],'2026-11-30');
+  assert.equal(month[41],'2027-01-10');
+  assert.equal(monthShift('2027-01-31',1),'2027-02-28');
+  assert.equal(validDay('2027-02-29'),false);
+  assert.equal(validDay('2028-02-29'),true);
+});

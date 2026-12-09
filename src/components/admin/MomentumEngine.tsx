@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import MomentumCalendar, { type CalendarItem } from './MomentumCalendar';
 import { supabase } from '@/lib/supabase';
-import { actionable, dayKey, dimensions, groups, isWin, labels, pending, scheduled, shiftDay, skills, victories, type Entry, type State } from './momentumModel';
+import { actionable, dayKey, dimensions, groups, isWin, labels, pending, scheduled, shiftDay, skills, validDay, victories, type Entry, type State } from './momentumModel';
 
 const views = ['Today', 'Tomorrow', 'Calendar', 'Goals', 'Daily Victory Report', 'Skill Forest'] as const;
 const recording = '/admin?tab=marketing&section=podcasts&show=press-play#podcast-recording-room';
@@ -16,8 +17,19 @@ export default function MomentumEngine() {
   const [now, setNow] = useState(dayKey);
   useEffect(() => { const t = window.setInterval(() => setNow(dayKey()), 30_000); return () => window.clearInterval(t); }, []);
   const tomorrow = shiftDay(now, 1);
-  const [view, setView] = useState<typeof views[number]>('Today');
-  const [selected, setSelected] = useState(now);
+  const [params, setParams] = useSearchParams();
+  const [view, setView] = useState<typeof views[number]>(params.get('view') === 'calendar' ? 'Calendar' : 'Today');
+  const calendarDate = params.get('date');
+  const [selected, setSelected] = useState(validDay(calendarDate) ? calendarDate : now);
+  function setCalendarDate(date: string) {
+    setSelected(date);
+    setParams(prev => { const next = new URLSearchParams(prev); next.set('view', 'calendar'); next.set('date', date); return next; }, {replace:true});
+  }
+  function changeView(v: typeof views[number]) {
+    setView(v); setEdit(null);
+    if (v === 'Calendar') setCalendarDate(selected);
+    else if (params.has('view')) setParams(prev => {const next=new URLSearchParams(prev);next.delete('view');next.delete('date');return next;},{replace:true});
+  }
   const [dimension, setDimension] = useState<keyof typeof dimensions>('Project');
   const [rows, setRows] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,6 +64,24 @@ export default function MomentumEngine() {
       setEdit(null); setStatus('Saved.');
     } catch { setError('Could not confirm the save. Refresh before trying again.'); }
     finally { setBusy(false); flight.current = false; }
+  }
+
+  async function addCalendarItem(item: CalendarItem) {
+    if (flight.current || !validDay(item.date) || !item.title.trim()) return false;
+    flight.current = true; setBusy(true); setError(''); setStatus('');
+    try {
+      const { data: {user}, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) throw userError ?? new Error('Owner session required');
+      const {data,error:insertError}=await supabase.from('bwb_owner_daily_tasks').insert({
+        title:item.title.trim(),due_date:item.date,details:item.details.trim() || null,category:item.type === 'appointment' ? 'appointment' : 'momentum',
+        context:item.type==='appointment'?'errands':'anywhere',momentum_key:'calendar:'+crypto.randomUUID(),momentum_owner:user.id,
+        momentum_project:item.type==='appointment'?'Personal calendar':'Calendar',momentum_function:item.type==='appointment'?'Appointment':'Planning',
+        momentum_person:'Owner',momentum_role:'Owner',
+      }).select().single();
+      if(insertError || !data)throw insertError ?? new Error('Calendar save could not be confirmed');
+      setRows(prev=>[...prev,data as Entry]); setStatus('Saved to calendar.'); return true;
+    } catch { setError('Could not confirm the calendar save. Refresh to check before retrying.'); return false; }
+    finally {setBusy(false);flight.current=false;}
   }
 
   const onEdit = (row: Entry, action: NonNullable<typeof edit>['action']) => {
@@ -89,11 +119,11 @@ export default function MomentumEngine() {
   const equipment = visible.filter(r => r.category === 'equipment');
   return <section className="min-w-0 space-y-5" aria-label="Momentum">
     <header><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">Owner Command Center</p><h2 className="text-3xl font-black">Momentum</h2><p className="text-sm text-slate-600">One actionable step at a time. Dates use Eastern time.</p></header>
-    <nav aria-label="Momentum views" className="flex flex-wrap gap-2">{views.map(v => <Button key={v} type="button" size="sm" variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => {setView(v); setEdit(null);}}>{v}</Button>)}</nav>
+    <nav aria-label="Momentum views" className="flex flex-wrap gap-2">{views.map(v => <Button key={v} type="button" size="sm" variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => changeView(v)}>{v}</Button>)}</nav>
     {error && <p role="alert" className="text-sm text-rose-800">{error} <button type="button" className="underline" onClick={() => {setError(''); void reload().catch(() => setError('Could not refresh Momentum.'));}}>Refresh</button></p>}
     {status && <p role="status" className="text-sm font-semibold text-emerald-800">{status}</p>}
     {loading ? <p role="status">Loading Momentum…</p> : <>
-      {['Today','Tomorrow','Calendar','Daily Victory Report'].includes(view) && <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{dateLabel(day)}</p>{(view === 'Calendar' || view === 'Daily Victory Report') && <label className="text-sm">Choose date <input className="rounded border p-1" type="date" value={selected} onChange={e => dates(e.target.value) && setSelected(e.target.value)} /></label>}</div>}
+      {['Today','Tomorrow','Daily Victory Report'].includes(view) && <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{dateLabel(day)}</p>{view === 'Daily Victory Report' && <label className="text-sm">Choose date <input className="rounded border p-1" type="date" value={selected} onChange={e => dates(e.target.value) && setSelected(e.target.value)} /></label>}</div>}
       {view === 'Today' && <Card className="border-cyan-300 bg-cyan-50"><CardHeader><p className="text-xs font-black uppercase tracking-widest text-cyan-800">Your next microstep</p><CardTitle>{next?.title ?? 'No actionable steps due today'}</CardTitle></CardHeader><CardContent>{next && actions(next,true)}</CardContent></Card>}
       {edit && <form className="space-y-3 rounded-lg border bg-slate-50 p-4" onSubmit={e => {
         e.preventDefault();
@@ -109,9 +139,10 @@ export default function MomentumEngine() {
           <textarea className={field} required={edit.action !== 'deferred'} maxLength={edit.action === 'answer' ? 4000 : 2000} rows={3} value={edit.text} onChange={e => setEdit({...edit,text:e.target.value})}/></label>
         <div className="flex gap-2"><Button type="submit" disabled={busy}>Save</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setEdit(null)}>Cancel</Button></div>
       </form>}
-      {['Today','Tomorrow','Calendar'].includes(view) && <>
+      {view === 'Calendar' && <MomentumCalendar rows={rows} today={now} date={selected} selectDate={setCalendarDate} renderRow={renderRow} addItem={addCalendarItem} busy={busy}/>}
+      {['Today','Tomorrow'].includes(view) && <>
         {!!equipment.length && <Card className="border-amber-300 bg-amber-50"><CardHeader><CardTitle>Equipment before leaving</CardTitle></CardHeader><CardContent><ul className="space-y-2">{equipment.map(renderRow)}</ul></CardContent></Card>}
-        <h3 className="text-lg font-bold">{view === 'Calendar' ? 'Scheduled steps' : 'Steps and exercises'}</h3>
+        <h3 className="text-lg font-bold">Steps and exercises</h3>
         {visible.length ? <ul className="space-y-2">{visible.filter(r => r.category !== 'equipment').map(renderRow)}</ul> : <p className="text-sm text-slate-600">No steps scheduled for this date.</p>}
       </>}
       {view === 'Goals' && <div className="grid gap-3 sm:grid-cols-2">{groups(rows,'Goal').map(([goal,items]) => <Card key={goal}><CardHeader><CardTitle>{goal}</CardTitle></CardHeader><CardContent className="space-y-2"><p className="text-sm">{items.filter(r=>isWin(r.momentum_state)).length} completed · {items.filter(r=>pending(r.momentum_state)).length} remaining</p>{list(items.filter(r=>pending(r.momentum_state)).sort((a,b)=>a.priority-b.priority).slice(0,4))}</CardContent></Card>)}</div>}
