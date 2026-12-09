@@ -27,12 +27,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import SeoExecutionBoard from '@/components/admin/SeoExecutionBoard';
 import ServicePageMediaManager from '@/components/admin/ServicePageMediaManager';
 import SocialChannelDirectory from '@/components/admin/SocialChannelDirectory';
+import MomentumEngine from '@/components/admin/MomentumEngine';
 import PodcastCentral from '@/components/admin/PodcastCentral';
 import BrandPortfolio from '@/components/admin/BrandPortfolio';
 import BannerLeadCampaignBoard from '@/components/admin/BannerLeadCampaignBoard';
 import MarketingProspectWorkspace from '@/components/admin/MarketingProspectWorkspace';
 
 export type BlueWoodsMarketingSectionId =
+  | 'momentum'
   | 'overview'
   | 'master-front-end'
   | 'partners'
@@ -62,6 +64,7 @@ interface NavigationItem {
 }
 
 const navigation: NavigationItem[] = [
+  { id: 'momentum', label: 'Momentum', icon: ListChecks },
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'master-front-end', label: 'Master Front End', icon: Monitor },
   { id: 'partners', label: 'Partners', icon: Network },
@@ -351,6 +354,7 @@ const workspaceSections: Record<Exclude<SectionId, 'marketing'>, { eyebrow: stri
     description: 'Plan the company events, community appearances, sales activations, and promotional deadlines that support growth.',
     items: ['Upcoming activations', 'Event creative', 'Follow-up plans', 'Campaign deadlines']
   },
+  momentum: { eyebrow: 'Owner', title: 'Momentum', description: 'Daily microsteps and victories.', items: [] },
   tasks: {
     eyebrow: 'Work management',
     title: 'Tasks & Approvals',
@@ -463,6 +467,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
   );
 
   const renderSection = () => {
+    if (activeSection === 'momentum') return canReviewPodcastSubmissions ? <MomentumEngine /> : null;
     if (activeSection === 'email-leads') return <MarketingProspectWorkspace />;
     if (activeSection === 'marketing') return renderMarketing();
     const section = workspaceSections[activeSection];
@@ -576,7 +581,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
             </CardHeader>
             <CardContent className="p-2">
               <div className="flex gap-2 overflow-x-auto pb-2 xl:block xl:space-y-1 xl:overflow-visible xl:pb-0">
-                {navigation.map((item) => {
+                {navigation.filter(item => item.id !== 'momentum' || canReviewPodcastSubmissions).map((item) => {
                   const Icon = item.icon;
                   const selected = activeSection === item.id;
                   return (

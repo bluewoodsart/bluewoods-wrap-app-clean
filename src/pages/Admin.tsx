@@ -36,7 +36,7 @@ interface AdminUser {
 }
 
 const blueWoodsMarketingSections: BlueWoodsMarketingSectionId[] = [
-  'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts',
+  'momentum', 'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts',
   'content-calendar', 'marketing', 'lead-campaigns', 'email-leads', 'content', 'partnerships', 'events', 'tasks', 'files', 'settings'
 ];
 
@@ -393,6 +393,9 @@ const Admin = () => {
               </Button>
               <Button variant="outline" onClick={() => openOwnerDestination('marketing')} className={`justify-start border-white/20 hover:bg-white hover:text-slate-950 ${activeTab === 'owner-marketing' ? 'bg-white text-slate-950' : 'bg-white/10 text-white'}`}>
                 <Megaphone className="mr-2 h-4 w-4" />Marketing
+              </Button>
+              <Button variant="outline" onClick={() => openOwnerDestination('marketing', 'momentum')} className={`justify-start border-white/20 hover:bg-white hover:text-slate-950 ${activeTab === 'owner-marketing' && activeMarketingSection === 'momentum' ? 'bg-white text-slate-950' : 'bg-white/10 text-white'}`}>
+                <BadgeCheck className="mr-2 h-4 w-4" />Momentum
               </Button>
               <Button variant="outline" onClick={() => openOwnerDestination('networking')} className="justify-start border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950">
                 <Network className="mr-2 h-4 w-4" />Networking
