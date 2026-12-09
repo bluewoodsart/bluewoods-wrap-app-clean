@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHandler } from '../api/podcast-facebook-draft.mjs';
+import { buildHandler } from '../server/podcast-facebook-draft.mjs';
 const id = 'ab5e40dc-2fd4-453b-9127-d75df986eaa7';
 const path = `episodes/${id}/11111111-1111-4111-8111-111111111111-example.mp4`;
 const body = { ideaId: id, filePath: path, caption: 'Test', mode: 'unpublished_draft' };
@@ -44,16 +44,19 @@ function fixture({ owner = true, show = true, configuration = env, failure = fal
     upload: async () => { calls.push('upload'); if (failure) throw Error('simulated'); },
     finishDraft: async () => { calls.push('draft'); return { postId: '47' }; },
   }) });
-  async function send({ payload = body, method = 'POST', auth = 'Bearer fake-session' } = {}) {
+  async function send({ payload = body, method = 'POST', auth = 'Bearer fake-session', stream = false } = {}) {
     const response = { setHeader() {}, status(code) { this.code = code; return this; }, json(data) { return { code: this.code, data }; } };
-    return handle({ headers: { authorization: auth }, method, body: payload, query: payload }, response);
+    const req = { headers: { authorization: auth, 'content-type': 'application/json' }, method, query: payload };
+    if (stream) req[Symbol.asyncIterator] = async function* () { yield JSON.stringify(payload); };
+    else req.body = payload;
+    return handle(req, response);
   }
   return { send, calls };
 }
 
 test('draft request reserves before sending, records video ID and cannot duplicate', async () => {
   const f = fixture();
-  const r = await f.send();
+  const r = await f.send({ stream: true });
   assert.equal(r.data.record.state, 'draft_submitted');
   assert.equal(r.data.record.video_id, '45');
   assert.deepEqual(f.calls, ['verify','reserve','start','uploading','upload','finishing','draft','draft_submitted']);

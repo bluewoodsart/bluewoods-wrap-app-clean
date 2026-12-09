@@ -81,6 +81,10 @@
       "destination": "/api/download-pdf?sticker_store=1"
     },
     {
+      "source": "/api/podcast-facebook-draft",
+      "destination": "/api/download-pdf?podcast_facebook_draft=1"
+    },
+    {
       "source": "/stickers/checkout.js",
       "destination": "/stickers/checkout.js"
     },
@@ -100,9 +104,6 @@
   "functions": {
     "api/download-pdf.ts": {
       "maxDuration": 180
-    },
-    "api/podcast-facebook-draft.mjs": {
-      "maxDuration": 240
     }
   },
   "headers": [

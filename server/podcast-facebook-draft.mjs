@@ -1,11 +1,31 @@
 import { createClient } from '@supabase/supabase-js';
-import { createFacebookReelClient } from '../server/facebook-reels.mjs';
+import { createFacebookReelClient } from './facebook-reels.mjs';
 
 const table = 'bwb_podcast_facebook_drafts';
 const bucket = 'bwb-podcast-final';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const mp4 = /^[a-f0-9-]{36}-[a-z0-9_-]{1,80}\.mp4$/i;
 const columns = 'state,video_id,post_id,page_id';
+
+async function readDraftPayload(req) {
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+    throw new Error('Expected JSON');
+  }
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+  if (typeof req.body === 'string' || Buffer.isBuffer(req.body)) {
+    if (Buffer.byteLength(req.body) > 8192) throw new Error('Payload too large');
+    return JSON.parse(req.body.toString());
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const bytes = Buffer.from(chunk);
+    size += bytes.length;
+    if (size > 8192) throw new Error('Payload too large');
+    chunks.push(bytes);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
 
 export function buildHandler({ connect = createClient, reel = createFacebookReelClient, env = process.env } = {}) {
 async function handle(req, res) {
@@ -26,7 +46,9 @@ async function handle(req, res) {
 
   const enabled = env.BWB_FACEBOOK_DRAFTS_ENABLED === 'true' && /^\d+$/.test(env.BWB_FACEBOOK_PAGE_ID ?? '')
     && /^v\d+\.\d+$/.test(env.BWB_FACEBOOK_GRAPH_VERSION ?? '') && Boolean(env.BWB_FACEBOOK_PAGE_TOKEN?.trim());
-  const params = req.method === 'POST' ? req.body : req.query;
+  let params;
+  try { params = req.method === 'POST' ? await readDraftPayload(req) : req.query; }
+  catch { return respond(400, { error: 'Use a valid Facebook draft request.' }); }
   const ideaId = params?.ideaId;
   const filePath = params?.filePath;
   if (typeof ideaId !== 'string' || !uuid.test(ideaId) || typeof filePath !== 'string'
