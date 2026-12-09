@@ -39,3 +39,24 @@ export function groups(rows: Entry[], by: keyof typeof dimensions) {
   }
   return [...out.entries()];
 }
+
+export function validDay(value: string | null): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T12:00:00Z');
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0,10) === value;
+}
+export function weekStart(day: string) {
+  return shiftDay(day, -((new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7));
+}
+export function monthShift(day: string, offset: number) {
+  const date = new Date(day.slice(0, 7) + '-01T12:00:00Z');
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  const end = new Date(date);
+  end.setUTCMonth(date.getUTCMonth() + 1, 0);
+  date.setUTCDate(Math.min(Number(day.slice(-2)), end.getUTCDate()));
+  return date.toISOString().slice(0,10);
+}
+export function calendarDays(day: string, mode: 'week' | 'month') {
+  const start = weekStart(mode === 'week' ? day : day.slice(0, 7) + '-01');
+  return Array.from({ length: mode === 'week' ? 7 : 42 }, (_, i) => shiftDay(start, i));
+}
