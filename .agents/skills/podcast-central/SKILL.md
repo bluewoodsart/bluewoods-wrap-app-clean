@@ -20,6 +20,14 @@ GenX YurStory uses the public site https://genxyurstory.com/ and the existing pr
 
 Keep raw audio/video in its approved intake. Use the owner-only Finished video & release section on each episode for edited exports. Review the final video and deliberately select it. This selection does not publish or schedule anything. Upload manually in the intended YouTube channel, verify the resulting public or scheduled watch page, then record the watch URL for social copy. Review every actual social destination, caption, and publishing time before posting; no automatic social accounts or permissions are implied by adding a channel link.
 
+## Intro and callout edit package (all shows)
+
+Use **Finished video & release → Intro & callout edit package** on any show, not just Press Play. Quote the package as two deliverables (one cold-open clip and one end-callout clip); confirm the price separately before quoting. Do not invent a price.
+
+- Front: use a real, compelling moment from that episode before any long title or logo; get to the content first. Keep the original files and note the source take and timestamps in the editor.
+- Back: choose exactly one next step. Start with the **Free resource** template for a guide or other free material, or **Paid offer** for a relevant paid product or service. Replace placeholders and check the exact link. Disclose any affiliate relationship where applicable.
+- Copy the brief to the editing workspace, make both clips using approved material, and review the full cut. The template is not a rendered clip, not a saved episode choice, and not a publish action. Only upload the reviewed cut to the existing finished-video flow.
+
 ## In-studio recording
 
 Use BWB Recording Room for short solo audio or video takes. The user must start recording and allow mic/camera access. Obtain consent from anyone recorded. Preview and download before leaving the tab; captures never upload automatically. Move the downloaded clip into the editing workflow, then add the edited export to the episode. Do not suggest an external recording room by default. Remote guests, separate tracks, editing and transcripts are not provided by the local recorder.
