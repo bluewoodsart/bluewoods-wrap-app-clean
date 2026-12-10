@@ -22,6 +22,7 @@ export default function MomentumCalendar({rows,today,date,selectDate,renderRow,a
   const index = useMemo(() => {
     const grouped = new Map<string,Entry[]>();
     for(const row of rows) {
+      if (!row.due_date) continue;
       const day = grouped.get(row.due_date) ?? [];
       day.push(row);
       grouped.set(row.due_date, day);
