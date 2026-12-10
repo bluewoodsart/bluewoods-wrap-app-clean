@@ -21,6 +21,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/lib/supabase';
+import {
+  NETWORK_RELATIONSHIPS,
+  networkingRelationship,
+  type NetworkingRelationship,
+} from './networkingRelationship';
 
 type LeadStatus = 'discovered' | 'contacted' | 'interviewed' | 'product_featured' | 'tiktok_ready' | 'selling' | 'parked';
 type VerificationStatus = 'needs_review' | 'verified' | 'rejected';
@@ -28,6 +33,8 @@ type VerificationStatus = 'needs_review' | 'verified' | 'rejected';
 interface NetworkingLead {
   id: string;
   business_name: string;
+  source?: string | null;
+  crm_relationship?: NetworkingRelationship | null;
   contact_name: string | null;
   phone: string | null;
   email: string | null;
@@ -61,6 +68,7 @@ interface ExtractedLead {
 
 interface LeadDraft {
   businessName: string;
+  relationship: NetworkingRelationship;
   contactName: string;
   phone: string;
   email: string;
@@ -77,7 +85,7 @@ interface LeadDraft {
 }
 
 const emptyDraft = (): LeadDraft => ({
-  businessName: '', contactName: '', phone: '', email: '', website: '', socialLinks: '', category: '',
+  businessName: '', relationship: 'unclassified', contactName: '', phone: '', email: '', website: '', socialLinks: '', category: '',
   whereMet: '', dateMet: new Date().toISOString().slice(0, 10), productSummary: '', notes: '',
   episodeName: 'Found Local · Episode 1', tiktokOpportunity: false, canShip: ''
 });
@@ -106,6 +114,8 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [relationshipFilter, setRelationshipFilter] = useState<'all' | NetworkingRelationship>('all');
+  const [classificationPending, setClassificationPending] = useState<Record<string, boolean>>({});
   const [statusFilter, setStatusFilter] = useState<'all' | LeadStatus>('all');
 
   const loadLeads = async () => {
@@ -132,11 +142,12 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
     const term = search.trim().toLowerCase();
     return leads.filter((lead) => {
       if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
+      if (relationshipFilter !== 'all' && networkingRelationship(lead) !== relationshipFilter) return false;
       if (!term) return true;
       return [lead.business_name, lead.contact_name, lead.business_category, lead.where_met, lead.product_summary]
         .some((value) => value?.toLowerCase().includes(term));
     });
-  }, [leads, search, statusFilter]);
+  }, [leads, search, statusFilter, relationshipFilter]);
 
   const chooseCard = (file: File | null) => {
     setError('');
@@ -169,6 +180,7 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
 
     const { error: insertError } = await supabase.from('business_network_leads').insert({
       business_name: draft.businessName.trim(),
+      ...(draft.relationship === 'unclassified' ? {} : { crm_relationship: draft.relationship }),
       contact_name: cleanNullable(draft.contactName), phone: cleanNullable(draft.phone),
       email: cleanNullable(draft.email), website: cleanNullable(draft.website),
       social_links: cleanNullable(draft.socialLinks), business_category: cleanNullable(draft.category),
@@ -236,12 +248,23 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
 
   const updateLead = async (id: string, patch: Partial<NetworkingLead>) => {
     setError('');
-    const { error: updateError } = await supabase
+    const { data: updated, error: updateError } = await supabase
       .from('business_network_leads')
       .update({ ...patch, updated_at: new Date().toISOString() })
-      .eq('id', id);
-    if (updateError) { setError(updateError.message); return; }
+      .eq('id', id).select('id').maybeSingle();
+    if (updateError || !updated) { setError(updateError?.message || 'This contact could not be updated. Refresh and try again.'); return; }
     setLeads((current) => current.map((lead) => lead.id === id ? { ...lead, ...patch } : lead));
+  };
+
+  const changeRelationship = async (id: string, relationship: NetworkingRelationship) => {
+    setClassificationPending((current) => ({ ...current, [id]: true }));
+    try {
+      await updateLead(id, { crm_relationship: relationship });
+    } catch {
+      setError('The relationship could not be saved. Please try again.');
+    } finally {
+      setClassificationPending((current) => ({ ...current, [id]: false }));
+    }
   };
 
   const openCard = async (path: string) => {
@@ -260,10 +283,10 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
           <div>
             <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-300">BWB local network</p>
             <h2 className="mt-2 text-3xl font-black tracking-tight">Business Card Networking</h2>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Turn real-world meetings into reviewed CRM leads, product discoveries, and possible TikTok features—without pretending anyone requested a quote.</p>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Keep clients, incoming inquiries, people you’re pursuing, and work partners separate. A verified contact is not automatically a client.</p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-white/10 px-4 py-3"><b className="block text-2xl">{leads.length}</b><span className="text-[10px] uppercase text-slate-300">Discovered</span></div>
+            <div className="rounded-xl bg-white/10 px-4 py-3"><b className="block text-2xl">{leads.length}</b><span className="text-[10px] uppercase text-slate-300">Contacts</span></div>
             <div className="rounded-xl bg-white/10 px-4 py-3"><b className="block text-2xl">{verifiedCount}</b><span className="text-[10px] uppercase text-slate-300">Verified</span></div>
             <div className="rounded-xl bg-cyan-400/20 px-4 py-3"><b className="block text-2xl text-cyan-200">{tiktokCount}</b><span className="text-[10px] uppercase text-cyan-100">TikTok</span></div>
           </div>
@@ -280,7 +303,7 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
 
       <div className="grid gap-5 xl:grid-cols-[420px_minmax(0,1fr)]">
         <Card className="h-fit border-slate-200 shadow-sm">
-          <CardHeader><CardTitle className="flex items-center gap-2"><Camera className="h-5 w-5 text-cyan-700" />Add a networking lead</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Camera className="h-5 w-5 text-cyan-700" />Add a networking contact</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center transition hover:border-cyan-600 hover:bg-cyan-50">
               {previewUrl ? <img src={previewUrl} alt="Selected business card or card board" className="mx-auto max-h-48 rounded-xl object-contain" /> : <><Upload className="mx-auto h-7 w-7 text-slate-500" /><p className="mt-2 text-sm font-black">Upload one card or a whole card board</p><p className="mt-1 text-xs text-slate-500">JPG, PNG, WEBP, HEIC · 15 MB maximum</p></>}
@@ -288,6 +311,7 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
             </label>
             {cardFile && <Button type="button" onClick={() => void analyzeBoard()} disabled={analyzing} className="w-full bg-violet-700 text-white hover:bg-violet-800">{analyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <WandSparkles className="mr-2 h-4 w-4" />}{analyzing ? 'Reading Every Card...' : 'Analyze Whole Board Into Leads'}</Button>}
             <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-slate-400"><span className="h-px flex-1 bg-slate-200" />or enter one card<span className="h-px flex-1 bg-slate-200" /></div>
+            <div><Label htmlFor="new-network-relationship">CRM relationship</Label><select id="new-network-relationship" className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm" value={draft.relationship} onChange={(e) => setDraft({ ...draft, relationship: e.target.value as NetworkingRelationship })}>{NETWORK_RELATIONSHIPS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><p className="mt-1 text-xs text-slate-500">Choose Confirmed client only for booked work or a customer who already bought. Scanned boards stay in review.</p></div>
             <div><Label>Business name *</Label><Input className="mt-1" value={draft.businessName} onChange={(e) => setDraft({ ...draft, businessName: e.target.value })} placeholder="Verify this from the card" /></div>
             <div className="grid gap-3 sm:grid-cols-2"><div><Label>Contact person</Label><Input className="mt-1" value={draft.contactName} onChange={(e) => setDraft({ ...draft, contactName: e.target.value })} /></div><div><Label>Category</Label><Input className="mt-1" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="Food, beauty, auto..." /></div></div>
             <div className="grid gap-3 sm:grid-cols-2"><div><Label>Phone</Label><Input className="mt-1" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} /></div><div><Label>Email</Label><Input className="mt-1" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} /></div></div>
@@ -300,24 +324,25 @@ const BusinessCardNetworking = ({ adminUserId }: { adminUserId: string }) => {
             <div><Label>Private notes</Label><Textarea className="mt-1" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></div>
             {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</p>}
             {message && <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
-            <Button onClick={() => void saveLead()} disabled={saving} className="w-full bg-cyan-700 text-white hover:bg-cyan-800">{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}{saving ? 'Saving Lead...' : 'Save as Networking Lead'}</Button>
+            <Button onClick={() => void saveLead()} disabled={saving} className="w-full bg-cyan-700 text-white hover:bg-cyan-800">{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}{saving ? 'Saving Contact...' : 'Save Networking Contact'}</Button>
           </CardContent>
         </Card>
 
         <Card className="min-w-0 border-slate-200 shadow-sm">
-          <CardHeader className="border-b border-slate-200"><div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><CardTitle>Local business discoveries</CardTitle><p className="mt-1 text-sm text-slate-600">Review first. Contact details from wide group photos should never be trusted automatically.</p></div><div className="flex flex-col gap-2 sm:flex-row"><div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads" className="pl-9" /></div><div className="relative"><Filter className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" /><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | LeadStatus)} className="h-10 rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm"><option value="all">All statuses</option>{statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div></div></div></CardHeader>
+          {error && <p role="alert" className="m-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</p>}
+          <CardHeader className="border-b border-slate-200"><div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><CardTitle>Networking contacts</CardTitle><p className="mt-1 text-sm text-slate-600">Review first. Contact details from wide group photos should never be trusted automatically.</p></div><div className="flex flex-wrap gap-2"><select aria-label="Filter by CRM relationship" value={relationshipFilter} onChange={(e) => setRelationshipFilter(e.target.value as 'all' | NetworkingRelationship)} className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="all">All relationships</option>{NETWORK_RELATIONSHIPS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search contacts" className="pl-9" /></div><div className="relative"><Filter className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" /><select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | LeadStatus)} className="h-10 rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm"><option value="all">All statuses</option>{statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div></div></div></CardHeader>
           <CardContent className="p-0">
-            {loading ? <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Loading networking leads...</div> : filteredLeads.length === 0 ? <div className="p-12 text-center"><BriefcaseBusiness className="mx-auto h-10 w-10 text-slate-300" /><p className="mt-3 font-black text-slate-700">No matching networking leads yet</p><p className="mt-1 text-sm text-slate-500">Add the first verified business card from your local stack.</p></div> : <div className="divide-y divide-slate-100">{filteredLeads.map((lead) => (
+            {loading ? <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Loading networking leads...</div> : filteredLeads.length === 0 ? <div className="p-12 text-center"><BriefcaseBusiness className="mx-auto h-10 w-10 text-slate-300" /><p className="mt-3 font-black text-slate-700">No contacts match these filters</p><p className="mt-1 text-sm text-slate-500">Change your filters or add a networking contact.</p></div> : <div className="divide-y divide-slate-100">{filteredLeads.map((lead) => (
               <article key={lead.id} className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_190px]">
-                <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-black text-slate-950">{lead.business_name}</h3><span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase ${lead.verification_status === 'verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>{lead.verification_status === 'verified' ? 'Verified lead' : 'Needs review'}</span>{lead.tiktok_opportunity && <span className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2.5 py-1 text-[10px] font-black uppercase text-cyan-900"><Sparkles className="h-3 w-3" />TikTok opportunity</span>}</div>
+                <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-black text-slate-950">{lead.business_name}</h3><span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase ${lead.verification_status === 'verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>{lead.verification_status === 'verified' ? 'Contact verified' : 'Needs review'}</span>{lead.tiktok_opportunity && <span className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2.5 py-1 text-[10px] font-black uppercase text-cyan-900"><Sparkles className="h-3 w-3" />TikTok opportunity</span>}</div>
                   <p className="mt-1 text-sm font-semibold text-slate-700">{lead.contact_name || 'Contact not verified'}{lead.business_category ? ` · ${lead.business_category}` : ''}</p>
                   {lead.extraction_confidence != null && <p className={`mt-2 text-xs font-black ${lead.extraction_confidence >= .8 ? 'text-emerald-700' : lead.extraction_confidence >= .55 ? 'text-amber-700' : 'text-red-700'}`}>{Math.round(lead.extraction_confidence * 100)}% extraction confidence · verify before contact</p>}
                   {lead.product_summary && <p className="mt-3 text-sm leading-6 text-slate-600">{lead.product_summary}</p>}
                   {lead.extraction_notes && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{lead.extraction_notes}</p>}
                   <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-600">{lead.where_met && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1"><MapPin className="h-3 w-3" />{lead.where_met}</span>}{lead.can_ship !== null && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1"><PackageCheck className="h-3 w-3" />{lead.can_ship ? 'Can ship' : 'Local only'}</span>}{lead.episode_name && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-800">{lead.episode_name}</span>}</div>
-                  <div className="mt-4 flex flex-wrap gap-2">{lead.card_image_path && <Button size="sm" variant="outline" onClick={() => void openCard(lead.card_image_path!)}><ExternalLink className="mr-2 h-3.5 w-3.5" />View original card</Button>}{lead.verification_status !== 'verified' && <Button size="sm" onClick={() => void updateLead(lead.id, { verification_status: 'verified' })} className="bg-emerald-700 text-white hover:bg-emerald-800"><CheckCircle2 className="mr-2 h-3.5 w-3.5" />Approve as CRM lead</Button>}</div>
+                  <div className="mt-4 flex flex-wrap gap-2">{lead.card_image_path && <Button size="sm" variant="outline" onClick={() => void openCard(lead.card_image_path!)}><ExternalLink className="mr-2 h-3.5 w-3.5" />View original card</Button>}{lead.verification_status !== 'verified' && <Button size="sm" onClick={() => void updateLead(lead.id, { verification_status: 'verified' })} className="bg-emerald-700 text-white hover:bg-emerald-800"><CheckCircle2 className="mr-2 h-3.5 w-3.5" />Verify contact</Button>}</div>
                 </div>
-                <div><Label>Status</Label><select value={lead.status} onChange={(e) => void updateLead(lead.id, { status: e.target.value as LeadStatus })} className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-bold">{statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><p className="mt-3 text-xs leading-5 text-slate-500">Added {new Date(lead.created_at).toLocaleDateString()}</p>{lead.phone && <a className="mt-2 block text-xs font-bold text-blue-700" href={`tel:${lead.phone}`}>{lead.phone}</a>}{lead.email && <a className="mt-1 block break-all text-xs font-bold text-blue-700" href={`mailto:${lead.email}`}>{lead.email}</a>}{lead.website && <a className="mt-1 block break-all text-xs font-bold text-blue-700" href={lead.website.startsWith('http') ? lead.website : `https://${lead.website}`} target="_blank" rel="noreferrer">Website</a>}{Object.entries(lead.social_profiles || {}).filter(([, url]) => url).map(([network, url]) => <a key={network} className="mt-1 block break-all text-xs font-bold capitalize text-violet-700" href={url!} target="_blank" rel="noreferrer">{network}</a>)}</div>
+                <div><Label htmlFor={`network-relationship-${lead.id}`}>CRM relationship</Label><select id={`network-relationship-${lead.id}`} value={networkingRelationship(lead)} disabled={classificationPending[lead.id]} onChange={(e) => void changeRelationship(lead.id, e.target.value as NetworkingRelationship)} className="mb-3 mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-bold">{NETWORK_RELATIONSHIPS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><Label>Status</Label><select value={lead.status} onChange={(e) => void updateLead(lead.id, { status: e.target.value as LeadStatus })} className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-bold">{statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><p className="mt-3 text-xs leading-5 text-slate-500">Added {new Date(lead.created_at).toLocaleDateString()}</p>{lead.phone && <a className="mt-2 block text-xs font-bold text-blue-700" href={`tel:${lead.phone}`}>{lead.phone}</a>}{lead.email && <a className="mt-1 block break-all text-xs font-bold text-blue-700" href={`mailto:${lead.email}`}>{lead.email}</a>}{lead.website && <a className="mt-1 block break-all text-xs font-bold text-blue-700" href={lead.website.startsWith('http') ? lead.website : `https://${lead.website}`} target="_blank" rel="noreferrer">Website</a>}{Object.entries(lead.social_profiles || {}).filter(([, url]) => url).map(([network, url]) => <a key={network} className="mt-1 block break-all text-xs font-bold capitalize text-violet-700" href={url!} target="_blank" rel="noreferrer">{network}</a>)}</div>
               </article>
             ))}</div>}
           </CardContent>
