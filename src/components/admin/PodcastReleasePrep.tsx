@@ -3,6 +3,7 @@ import { Upload as TusUpload } from 'tus-js-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
+import { PodcastEditPackage } from './PodcastEditPackage';
 
 const bucket = 'bwb-podcast-final';
 const maxFileSize = 50 * 1024 * 1024;
@@ -237,6 +238,7 @@ export default function PodcastReleasePrep({ ideaId, youtubeHandle, socialDestin
   return (
     <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
       <summary className="cursor-pointer font-black text-slate-950">Finished video &amp; release</summary>
+      <PodcastEditPackage key={ideaId} episodeTitle={episodeTitle || 'Current episode'} />
       <p className="mt-2 text-sm text-slate-700">Keep raw submissions in the private Story Inbox. Upload the edited export here, preview it, then select the version you want to upload.</p>
       <div className="mt-3 space-y-3">
         <input ref={input} type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" className="hidden"

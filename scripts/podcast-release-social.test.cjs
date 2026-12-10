@@ -10,6 +10,7 @@ const bundled = buildSync({
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import Release, { PodcastSocialHandoff } from './src/components/admin/PodcastReleasePrep';
+      export { podcastEditBrief } from './src/components/admin/PodcastEditPackage';
       export { podcastSocialComposer, validSocialDestinations } from './src/components/admin/PodcastReleasePrep';
       export const renderHandoff = (destinations, readyLink, episodeTitle) =>
         renderToStaticMarkup(<PodcastSocialHandoff {...{ destinations, readyLink, episodeTitle }} />);
@@ -74,4 +75,28 @@ test('a show without social configuration can still copy the watch link and post
   assert.match(html, /No social profiles saved/);
   assert.match(html, /Copy watch link/);
   assert.match(html, /Copy share text/);
+});
+
+test('shared release panel offers an edit template, not completed clips or an assigned price', () => {
+  const html = renderPendingRelease();
+  assert.match(html, /Intro &amp; callout edit package/);
+  assert.match(html, /Cold open/);
+  assert.match(html, /Free resource/);
+  assert.match(html, /Paid offer/);
+  assert.match(html, /doesn’t create clips or save the choice/);
+  assert.match(html, /Confirm the package price separately/);
+});
+
+test('editor brief for any episode pairs a real cold open with exactly one offer', () => {
+  const { podcastEditBrief } = compiled.exports;
+  const free = podcastEditBrief('Before the Internet', 'free');
+  const paid = podcastEditBrief('Before the Internet', 'paid');
+  for (const brief of [free, paid]) {
+    assert.match(brief, /Episode: Before the Internet/);
+    assert.match(brief, /real, standout moment from this episode/);
+    assert.equal(brief.split('Back (').length, 2);
+  }
+  assert.match(free, /Back \(Free resource\): .*\[free resource\]/);
+  assert.match(paid, /Back \(Paid offer\): .*\[paid offer\]/);
+  assert.doesNotMatch(paid, /free resource/);
 });
