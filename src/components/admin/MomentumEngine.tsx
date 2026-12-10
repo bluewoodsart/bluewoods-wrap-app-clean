@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BwbProgress, BwbThemeToggle } from '@/components/bwb/BwbTheme';
+import { BwbThemeToggle } from '@/components/bwb/BwbTheme';
 import type { useBwbTheme } from '@/components/bwb/useBwbTheme';
+import MomentumGoals, { type GoalInput } from './MomentumGoals';
+import { areaOf, allowed, categoryOf, categoryTitles, isBacklog, isGoalRow, type Area } from './momentumGoalsModel';
 import MomentumCalendar, { type CalendarItem } from './MomentumCalendar';
 import { supabase } from '@/lib/supabase';
 import { actionable, dayKey, dimensions, groups, isWin, labels, pending, scheduled, shiftDay, skills, validDay, victories, type Entry, type State } from './momentumModel';
 
-const views = ['Today', 'Tomorrow', 'Calendar', 'Goals', 'Daily Victory Report', 'Skill Forest'] as const;
+const views = ['Today', 'Tomorrow', 'Calendar', 'Goals', 'Backlog', 'Daily Victory Report', 'Skill Forest'] as const;
 const recording = '/admin?tab=marketing&section=podcasts&show=press-play#podcast-recording-room';
 const dateLabel = (date: string) => date ? new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z')) : '';
 const dates = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -20,7 +22,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   useEffect(() => { const t = window.setInterval(() => setNow(dayKey()), 30_000); return () => window.clearInterval(t); }, []);
   const tomorrow = shiftDay(now, 1);
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<typeof views[number]>(params.get('view') === 'calendar' ? 'Calendar' : 'Today');
+  const [view, setView] = useState<typeof views[number]>(params.get('view') === 'calendar' ? 'Calendar' : params.get('view') === 'goals' ? 'Goals' : params.get('view') === 'backlog' ? 'Backlog' : 'Today');
   const calendarDate = params.get('date');
   const [selected, setSelected] = useState(validDay(calendarDate) ? calendarDate : now);
   function setCalendarDate(date: string) {
@@ -30,8 +32,10 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   function changeView(v: typeof views[number]) {
     setView(v); setEdit(null);
     if (v === 'Calendar') setCalendarDate(selected);
+    else if (v === 'Backlog' || v === 'Goals') setParams(prev=>{const p=new URLSearchParams(prev);p.set('view',v.toLowerCase());p.delete('date');return p;},{replace:true});
     else if (params.has('view')) setParams(prev => {const next=new URLSearchParams(prev);next.delete('view');next.delete('date');return next;},{replace:true});
   }
+  const [backlogFilter,setBacklogFilter]=useState<'All'|Area>('All');
   const [dimension, setDimension] = useState<keyof typeof dimensions>('Project');
   const [rows, setRows] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,7 +43,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const flight = useRef(false);
-  const [edit, setEdit] = useState<{ row: Entry; action: 'deferred' | 'blocked' | 'split' | 'answer'; text: string; date: string } | null>(null);
+  const [edit, setEdit] = useState<{ row: Entry; action: 'deferred' | 'blocked' | 'split' | 'answer' | 'schedule'; text: string; date: string } | null>(null);
 
   const reload = useCallback(async () => {
     const { data, error: err } = await supabase.from('bwb_owner_daily_tasks').select('id,title,category,details,due_date,completed_at,updated_at,priority,momentum_state,momentum_kind,momentum_parent,momentum_project,momentum_department,momentum_role,momentum_function,momentum_goal,momentum_skill,momentum_person,momentum_note,momentum_answer,momentum_history').not('momentum_owner','is',null).order('due_date').order('id').limit(1000);
@@ -86,8 +90,27 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
     finally {setBusy(false);flight.current=false;}
   }
 
+  async function addGoal(goal:GoalInput) {
+    const title=goal.title.trim();
+    if(flight.current||!title||!allowed[goal.area].includes(goal.category))return false;
+    if(rows.some(r=>isGoalRow(r)&&r.momentum_department===goal.area&&categoryOf(r)===goal.category&&r.momentum_goal.toLowerCase()===title.toLowerCase())){setError('That goal is already in this category.');return false;}
+    flight.current=true;setBusy(true);setError('');setStatus('');
+    try {
+      const {data:{user},error:userError}=await supabase.auth.getUser();
+      if(userError||!user) throw userError??new Error('Owner session required');
+      const core={momentum_owner:user.id,momentum_person:'Owner',momentum_role:'Owner',momentum_goal:title,momentum_department:goal.area,momentum_project:goal.area==='Personal'?'Personal goals':'Business goals'};
+      const key='goal:'+goal.area+':'+goal.category+':'+title.toLowerCase();
+      const values=[{...core,title,momentum_key:key,category:'goal:'+goal.category}];
+      if(goal.step.trim())values.push({...core,title:goal.step.trim(),momentum_key:'first:'+key,category:'backlog:'+goal.category});
+      const {data,error:err}=await supabase.from('bwb_owner_daily_tasks').insert(values).select();
+      if(err||!data?.length)throw err??new Error('Goal save could not be confirmed');
+      setRows(prev=>[...prev,...data as Entry[]]);setStatus('Goal saved.');return true;
+    }catch{setError('Could not confirm the goal save. Refresh before trying again.');return false;}
+    finally{setBusy(false);flight.current=false;}
+  }
+
   const onEdit = (row: Entry, action: NonNullable<typeof edit>['action']) => {
-    setEdit({ row, action, text: action === 'answer' ? row.momentum_answer ?? '' : '', date: shiftDay(row.due_date > now ? row.due_date : now, 1) });
+    setEdit({ row, action, text: action === 'answer' ? row.momentum_answer ?? '' : '', date: action === 'schedule' ? now : shiftDay(row.due_date && row.due_date > now ? row.due_date : now, 1) });
   };
   const actions = (row: Entry, prominent = false) => {
     const done = row.momentum_kind === 'task' && pending(row.momentum_state);
@@ -99,19 +122,21 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
       </>}
       {pending(row.momentum_state) && <>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void save(row, {momentum_state: 'not_needed'})}>Not needed</Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => onEdit(row,'deferred')}>Defer</Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => onEdit(row,row.due_date ? 'deferred' : 'schedule')}>{row.due_date ? 'Defer' : 'Schedule'}</Button>
         {row.momentum_state === 'blocked' ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void save(row,{momentum_state:'open',momentum_note:null})}>Unblock</Button> : <Button size="sm" variant="outline" disabled={busy} onClick={() => onEdit(row,'blocked')}>Blocked</Button>}
         {row.momentum_kind === 'task' && <Button size="sm" variant="outline" disabled={busy} onClick={() => onEdit(row,'split')}>Break into smaller steps</Button>}
       </>}
     </div>;
   };
   const day = view === 'Tomorrow' ? tomorrow : view === 'Calendar' || view === 'Daily Victory Report' ? selected : now;
-  const visible = scheduled(rows, day, view === 'Today');
+  const taskRows=rows.filter(r=>!isGoalRow(r));
+  const backlog=taskRows.filter(r=>isBacklog(r)&&pending(r.momentum_state)&&(backlogFilter==='All'||areaOf(r)===backlogFilter)).sort((a,b)=>a.priority-b.priority);
+  const visible = scheduled(taskRows, day, view === 'Today');
   const next = visible.filter(r => r.momentum_kind === 'task' && actionable(r.momentum_state))[0];
-  const wins = victories(rows, day);
-  const deferred = rows.filter(r => r.momentum_history.some(h => h.state === 'deferred' && (h.from_date === day || (!h.from_date && dayKey(new Date(h.at)) === day))));
+  const wins = victories(taskRows, day);
+  const deferred = taskRows.filter(r => r.momentum_history.some(h => h.state === 'deferred' && (h.from_date === day || (!h.from_date && dayKey(new Date(h.at)) === day))));
   const renderRow = (row: Entry) => <li key={row.id} data-bwb-outcome={isWin(row.momentum_state) ? 'victory' : row.momentum_state} className="bwb-row min-w-0 space-y-2 rounded-xl border border-slate-200 p-3">
-    <p className="bwb-status-label text-xs font-semibold bwb-muted text-slate-600">{row.momentum_project} · {labels[row.momentum_state]}{row.momentum_parent ? ' · Smaller step' : ''}{row.due_date < now && pending(row.momentum_state) ? ' · Carryover' : ''}</p>
+    <p className="bwb-status-label text-xs font-semibold bwb-muted text-slate-600">{row.momentum_project} · {labels[row.momentum_state]}{row.momentum_parent ? ' · Smaller step' : ''}{row.due_date && row.due_date < now && pending(row.momentum_state) ? ' · Carryover' : ''}</p>
     <h3 className="break-words font-bold">{row.title}</h3>
     {row.details && <p className="whitespace-pre-wrap break-words text-sm bwb-muted text-slate-600">{row.details}</p>}
     {row.momentum_note && <p className="break-words text-sm bwb-muted text-slate-600">{row.momentum_note}</p>}
@@ -131,23 +156,39 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
         e.preventDefault();
         const value = edit.text.trim();
         if (edit.action === 'split') { const children = [...new Set(value.split('\n').map(s => s.trim()).filter(Boolean))]; if (children.length < 2 || children.length > 8 || children.some(s => s.length > 240)) {setError('Enter 2 to 8 different steps, one per line, up to 240 characters each.');return;} void save(edit.row,{},children); }
-        else if (edit.action === 'deferred') { if (edit.date <= edit.row.due_date || edit.date < now) {setError('Choose a later date.');return;} void save(edit.row,{momentum_state:'deferred',due_date:edit.date,momentum_note:value||null}); }
+        else if (edit.action === 'deferred') { if (!validDay(edit.date) || (edit.row.due_date && edit.date <= edit.row.due_date) || edit.date < now) {setError('Choose a later date.');return;} void save(edit.row,{momentum_state:'deferred',due_date:edit.date,momentum_note:value||null}); }
+        else if(edit.action==='schedule'){if(!validDay(edit.date)||edit.date<now){setError('Choose today or a later date.');return;}void save(edit.row,{due_date:edit.date,momentum_state:edit.row.momentum_state==='blocked'?'blocked':'open'});}
         else if (edit.action === 'answer') void save(edit.row,{momentum_answer:value,momentum_state:'completed'});
         else void save(edit.row,{momentum_state:'blocked',momentum_note:value||null});
       }}>
         <h3 className="font-bold">{edit.row.title}</h3>
-        {edit.action === 'deferred' && <label className="block text-sm">New date<input required className={field} type="date" min={shiftDay(edit.row.due_date,1)} value={edit.date} onChange={e => setEdit({...edit,date:e.target.value})}/></label>}
-        <label className="block text-sm">{edit.action === 'split' ? 'Smaller steps, one per line' : edit.action === 'answer' ? 'Your answer' : edit.action === 'blocked' ? 'What is blocking this?' : 'Reason (optional)'}
-          <textarea className={field} required={edit.action !== 'deferred'} maxLength={edit.action === 'answer' ? 4000 : 2000} rows={3} value={edit.text} onChange={e => setEdit({...edit,text:e.target.value})}/></label>
+        {(edit.action === 'deferred' || edit.action === 'schedule') && <label className="block text-sm">New date<input required className={field} type="date" min={edit.row.due_date ? shiftDay(edit.row.due_date,1) : now} value={edit.date} onChange={e => setEdit({...edit,date:e.target.value})}/></label>}
+        {edit.action!=='schedule'&&<label className="block text-sm">{edit.action === 'split' ? 'Smaller steps, one per line' : edit.action === 'answer' ? 'Your answer' : edit.action === 'blocked' ? 'What is blocking this?' : 'Reason (optional)'}
+          <textarea className={field} required={edit.action !== 'deferred'} maxLength={edit.action === 'answer' ? 4000 : 2000} rows={3} value={edit.text} onChange={e => setEdit({...edit,text:e.target.value})}/></label>}
         <div className="flex gap-2"><Button type="submit" disabled={busy}>Save</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setEdit(null)}>Cancel</Button></div>
       </form>}
-      {view === 'Calendar' && <MomentumCalendar rows={rows} today={now} date={selected} selectDate={setCalendarDate} renderRow={renderRow} addItem={addCalendarItem} busy={busy}/>}
+      {view === 'Calendar' && <MomentumCalendar rows={taskRows} today={now} date={selected} selectDate={setCalendarDate} renderRow={renderRow} addItem={addCalendarItem} busy={busy}/>}
       {['Today','Tomorrow'].includes(view) && <>
         {!!equipment.length && <Card className="bwb-elevated border-amber-300 bg-amber-50"><CardHeader><CardTitle>Equipment before leaving</CardTitle></CardHeader><CardContent><ul className="space-y-2">{equipment.map(renderRow)}</ul></CardContent></Card>}
         <h3 className="text-lg font-bold">Steps and exercises</h3>
         {visible.length ? <ul className="space-y-2">{visible.filter(r => r.category !== 'equipment').map(renderRow)}</ul> : <p className="text-sm bwb-muted text-slate-600">No steps scheduled for this date.</p>}
       </>}
-      {view === 'Goals' && <div className="grid gap-3 sm:grid-cols-2">{groups(rows,'Goal').map(([goal,items]) => <Card className="bwb-panel" key={goal}><CardHeader><CardTitle>{goal}</CardTitle></CardHeader><CardContent className="space-y-2"><p className="text-sm"><span className="bwb-victory">{items.filter(r=>isWin(r.momentum_state)).length} completed</span> · {items.filter(r=>pending(r.momentum_state)).length} remaining</p><BwbProgress label={goal} value={items.filter(r=>isWin(r.momentum_state)).length} total={items.filter(r=>isWin(r.momentum_state)||pending(r.momentum_state)).length}/>{list(items.filter(r=>pending(r.momentum_state)).sort((a,b)=>a.priority-b.priority).slice(0,4))}</CardContent></Card>)}</div>}
+      {view === 'Goals' && <MomentumGoals rows={rows} onSave={addGoal} busy={busy}/>}
+      {view === 'Backlog' && <section aria-label="Catch-up backlog" className="space-y-4">
+        <div><h3 className="bwb-heading text-xl font-black">Catch-up backlog</h3><p className="bwb-muted text-sm text-slate-600">These steps are unscheduled. Pick one and choose a date when you’re ready.</p></div>
+        <div role="group" aria-label="Backlog area" className="flex flex-wrap gap-2">
+          {(['All','Personal','Business'] as const).map(a=><Button variant={a===backlogFilter?'default':'outline'} size="sm" key={a} aria-pressed={a===backlogFilter} onClick={()=>setBacklogFilter(a)}>{a}</Button>)}
+        </div>
+        <p className="bwb-muted text-sm">{backlog.length} unscheduled · {backlog.filter(r=>r.momentum_state==='blocked').length} waiting or on hold</p>
+        {(['Personal','Business'] as const).filter(a=>backlogFilter==='All'||backlogFilter===a).map(area=><section key={area} aria-label={area+' backlog'} className="space-y-2">
+          <h4 className="bwb-heading text-lg font-bold">{area}</h4>
+          {allowed[area].map(cat=>{
+            const items=backlog.filter(r=>areaOf(r)===area&&categoryOf(r)===cat);
+            return items.length>0&&<details className="bwb-panel rounded-xl border p-3" key={cat} open={items.some(r=>r.priority===1)}><summary className="cursor-pointer font-semibold">{categoryTitles[cat]} ({items.length})</summary><ul className="mt-2 space-y-2">{items.map(renderRow)}</ul></details>;
+          })}
+          {!backlog.some(r=>areaOf(r)===area)&&<p className="bwb-muted text-sm">Nothing here yet.</p>}
+        </section>)}
+      </section>}
       {view === 'Daily Victory Report' && <div className="space-y-4">
         <label className="text-sm">Group victories by <select className={field} value={dimension} onChange={e => setDimension(e.target.value as keyof typeof dimensions)}>{Object.keys(dimensions).map(key=><option key={key}>{key}</option>)}</select></label>
         <h3 className="bwb-achievement text-xl font-bold">{wins.length} {wins.length === 1 ? 'victory' : 'victories'}</h3>
@@ -156,9 +197,9 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
         <h3 className="font-bold">Problems solved</h3>{list(wins.filter(r=>r.momentum_skill==='Problem-solving'))}
         <h3 className="font-bold">Deferred activities</h3>{list(deferred)}
         <h3 className="font-bold">Blockers</h3>{list(visible.filter(r=>r.momentum_state==='blocked'))}
-        <h3 className="font-bold">Next day’s priorities</h3>{list(scheduled(rows,shiftDay(day,1)).filter(r=>pending(r.momentum_state)))}
+        <h3 className="font-bold">Next day’s priorities</h3>{list(scheduled(taskRows,shiftDay(day,1)).filter(r=>pending(r.momentum_state)))}
       </div>}
-      {view === 'Skill Forest' && <div className="grid gap-3 sm:grid-cols-2">{skills.map(skill => <Card className="bwb-panel" key={skill}><CardHeader><CardTitle>{skill}</CardTitle></CardHeader><CardContent><p className="mb-2 text-xs bwb-muted text-slate-600">Completed work is evidence, not a mastery rating.</p>{list(rows.filter(r=>r.momentum_skill===skill && isWin(r.momentum_state) && r.momentum_kind==='task'))}</CardContent></Card>)}</div>}
+      {view === 'Skill Forest' && <div className="grid gap-3 sm:grid-cols-2">{skills.map(skill => <Card className="bwb-panel" key={skill}><CardHeader><CardTitle>{skill}</CardTitle></CardHeader><CardContent><p className="mb-2 text-xs bwb-muted text-slate-600">Completed work is evidence, not a mastery rating.</p>{list(taskRows.filter(r=>r.momentum_skill===skill && isWin(r.momentum_state) && r.momentum_kind==='task'))}</CardContent></Card>)}</div>}
     </>}
   </section>;
 }

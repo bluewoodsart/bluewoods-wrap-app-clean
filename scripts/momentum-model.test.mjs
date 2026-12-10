@@ -31,3 +31,17 @@ test('calendar ranges start Monday and span month and year boundaries', async ()
   assert.equal(validDay('2027-02-29'),false);
   assert.equal(validDay('2028-02-29'),true);
 });
+
+test('an unscheduled catch-up task stays off the calendar and Today until it has a date', () => {
+  const task=make('Later','open',null);
+  assert.equal(scheduled([task],date,true).length,0);
+  assert.equal(scheduled([{...task,due_date:date}],date,true).length,1);
+});
+test('personal and business goals with the same title stay separate without counting goal anchors', async()=>{
+  const {goalGroups}=await import('../src/components/admin/momentumGoalsModel.ts');
+  const title='Review upcoming bills';
+  const meta={momentum_goal:title,momentum_department:'Personal',category:'goal:finance',details:null};
+  const open=make('Review receipts','open',null,{...meta,category:'backlog:finance'});
+  const acc=goalGroups([make('Goal row','open',null,meta),open,make('Business step','open',null,{...meta,category:'backlog:finance',momentum_department:'Business'})]);
+  assert.deepEqual(acc.map(g=>[g.area,g.category,g.tasks.length]),[['Personal','finance',1],['Business','finance',1]]);
+});
