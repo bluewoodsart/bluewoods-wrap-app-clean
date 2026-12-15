@@ -206,6 +206,7 @@ Look at your timeline and push this to completion.`;
       sendEmail(apiKey, {
         from: FROM_EMAIL,
         to: customerEmail,
+        reply_to: 'abussey@gmail.com',
         subject: customerSubject,
         html: sharedHtml,
         text: customerText

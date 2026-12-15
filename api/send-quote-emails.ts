@@ -737,6 +737,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         job: sendLoggedEmail(apiKey, 'customer', {
           from: FROM_EMAIL,
           to: customerEmail,
+          reply_to: 'abussey@gmail.com',
           subject: isBannerRequest ? 'We received your banner quote request' : 'We received your wrap quote request',
           html: customerHtml,
           text: isBannerRequest

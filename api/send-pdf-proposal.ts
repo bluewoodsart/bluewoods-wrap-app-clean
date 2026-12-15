@@ -97,6 +97,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: FROM_EMAIL,
+        reply_to: 'abussey@gmail.com',
         to,
         subject,
         html: `<p>Hi ${escapeHtml(greetingName)},</p><p>Your SlapWrapz proposal is attached as a PDF. Please review it and reply to this email with any questions or requested changes.</p><p>Thank you,<br>SlapWrapz by Blue Woods Brands</p>`,
