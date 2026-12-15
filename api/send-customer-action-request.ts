@@ -154,6 +154,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       await sendEmail(apiKey, {
         from: FROM_EMAIL,
+      reply_to: 'abussey@gmail.com',
         to: trimmedCustomerEmail,
         subject,
         html,
@@ -232,6 +233,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
     await sendEmail(apiKey, {
       from: FROM_EMAIL,
+      reply_to: 'abussey@gmail.com',
       to: trimmedCustomerEmail,
       subject,
       html,
@@ -286,7 +288,7 @@ async function sendCustomerProofs(req:Request,res:Response) {
     const link='https://www.slapwrapz.com/proof/'+encodeURIComponent(token);
     const name=quote.customer_name?.trim() || 'there';
     const subject='Your proofs are ready'+(quote.quote_id?' — '+quote.quote_id:'');
-    const payload={from:'SlapWrapz <quotes@slapwrapz.com>',to:email,subject,
+    const payload={from:'SlapWrapz <quotes@slapwrapz.com>',reply_to:'abussey@gmail.com',to:email,subject,
       html:'<p>Hi '+escapeProofHtml(name)+',</p><p>Your updated proofs are ready. Please review every view and check the spelling, phone numbers, and artwork.</p><p><a href="'+escapeProofHtml(link)+'">View your proofs</a></p><p>Use the proof page to approve the artwork or request changes.</p><p>Thank you,<br>Blue Woods Brands</p>',
       text:'Hi '+name+',\n\nYour updated proofs are ready: '+link+'\n\nPlease review every view and use the proof page to approve or request changes.\n\nThank you,\nBlue Woods Brands'};
     const key='proof-'+createHash('sha256').update(identity.user.id+'|'+body.requestId+'|'+quote.id+'|'+JSON.stringify(payload)).digest('hex');
