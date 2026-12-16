@@ -7,6 +7,7 @@ import type { useBwbTheme } from '@/components/bwb/useBwbTheme';
 import MomentumGoals, { type GoalInput } from './MomentumGoals';
 import { areaOf, allowed, categoryOf, categoryTitles, isBacklog, isGoalRow, type Area } from './momentumGoalsModel';
 import MomentumCalendar, { type CalendarItem } from './MomentumCalendar';
+import MomentumTaskForm, { type TaskInput } from './MomentumTaskForm';
 import { supabase } from '@/lib/supabase';
 import { actionable, dayKey, dimensions, groups, isWin, labels, pending, scheduled, shiftDay, skills, validDay, victories, type Entry, type State } from './momentumModel';
 
@@ -30,7 +31,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
     setParams(prev => { const next = new URLSearchParams(prev); next.set('view', 'calendar'); next.set('date', date); return next; }, {replace:true});
   }
   function changeView(v: typeof views[number]) {
-    setView(v); setEdit(null);
+    setView(v); setEdit(null); setTaskEdit(null);
     if (v === 'Calendar') setCalendarDate(selected);
     else if (v === 'Backlog' || v === 'Goals') setParams(prev=>{const p=new URLSearchParams(prev);p.set('view',v.toLowerCase());p.delete('date');return p;},{replace:true});
     else if (params.has('view')) setParams(prev => {const next=new URLSearchParams(prev);next.delete('view');next.delete('date');return next;},{replace:true});
@@ -43,6 +44,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const flight = useRef(false);
+  const [taskEdit, setTaskEdit] = useState<Entry | null>(null);
   const [edit, setEdit] = useState<{ row: Entry; action: 'deferred' | 'blocked' | 'split' | 'answer' | 'schedule'; text: string; date: string } | null>(null);
 
   const reload = useCallback(async () => {
@@ -90,6 +92,40 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
     finally {setBusy(false);flight.current=false;}
   }
 
+  async function saveTask(input: TaskInput, row?: Entry) {
+    if (flight.current || !input.title.trim() || (input.date && !validDay(input.date))) return false;
+    flight.current = true; setBusy(true); setError(''); setStatus('');
+    try {
+      const changes = {
+        title: input.title.trim(), details: input.details.trim() || null,
+        due_date: input.date || null, momentum_project: input.project.trim() || 'General',
+        momentum_note: input.note.trim() || null,
+        category: !input.date ? (row?.category.startsWith('backlog:') ? row.category : 'backlog:' + (row ? categoryOf(row) : 'other')) : row?.category ?? 'momentum',
+      };
+      let saved: Entry;
+      if (row) {
+        const {data,error:err} = await supabase.from('bwb_owner_daily_tasks').update(changes).eq('id',row.id).eq('updated_at',row.updated_at).select().maybeSingle();
+        if (err || !data) throw err ?? new Error('Task changed in another tab');
+        saved = data as Entry;
+        setRows(previous => previous.map(item => item.id === row.id ? saved : item));
+      } else {
+        const {data:{user},error:userError} = await supabase.auth.getUser();
+        if (userError || !user) throw userError ?? new Error('Owner session required');
+        const {data,error:err} = await supabase.from('bwb_owner_daily_tasks').insert({...changes,
+          momentum_owner:user.id, momentum_key:'capture:'+crypto.randomUUID(),
+          momentum_department:'Business', momentum_person:'Owner', momentum_role:'Owner', context:'anywhere',
+        }).select().single();
+        if (err || !data) throw err ?? new Error('Save not confirmed');
+        saved = data as Entry;
+        setRows(previous => [...previous,saved]);
+      }
+      setTaskEdit(null);
+      setStatus(row ? 'Task updated.' : input.date ? 'Added to Momentum for ' + input.date + '.' : 'Added to Backlog.');
+      return true;
+    } catch { setError('Could not confirm the save. Your text is kept here. Refresh before trying again.'); return false; }
+    finally { setBusy(false); flight.current = false; }
+  }
+
   async function addGoal(goal:GoalInput) {
     const title=goal.title.trim();
     if(flight.current||!title||!allowed[goal.area].includes(goal.category))return false;
@@ -115,6 +151,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   const actions = (row: Entry, prominent = false) => {
     const done = row.momentum_kind === 'task' && pending(row.momentum_state);
     return <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => {setEdit(null); setTaskEdit(row);}}>Edit task</Button>
       {row.momentum_kind === 'exercise' && <><Button size="sm" disabled={busy} onClick={() => onEdit(row,'answer')}>{row.momentum_answer ? 'Edit written answer' : 'Write answer'}</Button><Button size="sm" variant="outline" asChild><Link to={recording}>Record in Press Play</Link></Button></>}
       {done && <>
         <Button size={prominent ? 'default' : 'sm'} disabled={busy} onClick={() => void save(row, {momentum_state: 'completed'})}>{prominent ? 'Complete Next MicroStep' : 'Complete'}</Button>
@@ -150,6 +187,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
     {error && <p role="alert" className="bwb-error text-sm text-rose-800">{error} <button type="button" className="underline" onClick={() => {setError(''); void reload().catch(() => setError('Could not refresh Momentum.'));}}>Refresh</button></p>}
     {status && <p role="status" className="bwb-victory text-sm font-semibold text-emerald-800">{status}</p>}
     {loading ? <p role="status">Loading Momentum…</p> : <>
+      {taskEdit ? <MomentumTaskForm key={taskEdit.id} row={taskEdit} today={now} busy={busy} onSave={input => saveTask(input,taskEdit)} onCancel={() => setTaskEdit(null)}/> : <MomentumTaskForm today={now} busy={busy} onSave={input => saveTask(input)}/>}
       {['Today','Tomorrow','Daily Victory Report'].includes(view) && <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{dateLabel(day)}</p>{view === 'Daily Victory Report' && <label className="text-sm">Choose date <input className="bwb-field rounded border p-1" type="date" value={selected} onChange={e => dates(e.target.value) && setSelected(e.target.value)} /></label>}</div>}
       {view === 'Today' && <Card className="bwb-elevated bwb-emphasis border-cyan-300 bg-cyan-50"><CardHeader><p className="text-xs font-black uppercase tracking-widest bwb-eyebrow text-cyan-800">Your next microstep</p><CardTitle>{next?.title ?? 'No actionable steps due today'}</CardTitle></CardHeader><CardContent>{next && actions(next,true)}</CardContent></Card>}
       {edit && <form className="bwb-elevated space-y-3 rounded-lg border bg-slate-50 p-4" onSubmit={e => {
