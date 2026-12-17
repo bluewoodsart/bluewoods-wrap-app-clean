@@ -45,3 +45,17 @@ test('personal and business goals with the same title stay separate without coun
   const acc=goalGroups([make('Goal row','open',null,meta),open,make('Business step','open',null,{...meta,category:'backlog:finance',momentum_department:'Business'})]);
   assert.deepEqual(acc.map(g=>[g.area,g.category,g.tasks.length]),[['Personal','finance',1],['Business','finance',1]]);
 });
+
+
+test('chosen A1 beats overdue B1; A2 beats B1 and unranked work', async () => {
+  const {order,priorityLabel}=await import('../src/components/admin/momentumModel.ts');
+  const rows=[make('overdue','open','2026-01-01',{momentum_priority_band:'B',momentum_priority_rank:1}),make('future-building','open',date,{momentum_priority_band:'A',momentum_priority_rank:1,momentum_quadrant:2}),make('second','open',date,{momentum_priority_band:'A',momentum_priority_rank:2}),make('legacy','open','2025-01-01',{priority:1})];
+  assert.deepEqual(rows.sort(order).map(r=>r.id),['future-building','second','overdue','legacy']);
+  assert.equal(priorityLabel(rows[0]),'A1');
+  assert.equal(priorityLabel(rows[3]),'Unranked');
+});
+
+test('future and unscheduled A1 tasks stay outside today; blocked work is not actionable', () => {
+  const rows=[make('future','open','2026-12-20',{momentum_priority_band:'A',momentum_priority_rank:1}),make('backlog','open',null,{momentum_priority_band:'A',momentum_priority_rank:1}),make('blocked','blocked'),make('ready','open')];
+  assert.deepEqual(scheduled(rows,date,true).filter(r=>actionable(r.momentum_state)).map(r=>r.id),['ready']);
+});

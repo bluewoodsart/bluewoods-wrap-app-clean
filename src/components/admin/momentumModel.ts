@@ -12,6 +12,8 @@ export function shiftDay(day: string, amount: number) {
 export const labels = { open: 'Open', completed: 'Completed', already_completed: 'Already completed', not_needed: 'Not needed', deferred: 'Deferred', blocked: 'Blocked', split: 'Split into smaller steps' } as const;
 export type State = keyof typeof labels;
 export type Entry = {
+  momentum_priority_band?: 'A' | 'B' | 'C' | null; momentum_priority_rank?: number | null;
+  momentum_quadrant?: 1 | 2 | 3 | 4 | null;
   id: string; title: string; category: string; details: string | null; due_date: string | null; completed_at: string | null;
   updated_at: string; priority: number; momentum_state: State; momentum_kind: 'task' | 'exercise';
   momentum_parent: string | null; momentum_project: string; momentum_department: string; momentum_role: string;
@@ -24,7 +26,12 @@ export const dimensions = { Person: 'momentum_person', Role: 'momentum_role', Fu
 export const pending = (s: State) => ['open', 'deferred', 'blocked'].includes(s);
 export const actionable = (s: State) => ['open', 'deferred'].includes(s);
 export const isWin = (s: State) => s === 'completed' || s === 'already_completed';
-export function order(a: Entry, b: Entry) {return a.priority - b.priority || (a.due_date ?? '').localeCompare(b.due_date ?? '') || a.title.localeCompare(b.title);}
+export const quadrantLabels = {1:'Important and urgent',2:'Important, not urgent',3:'Urgent, not important',4:'Neither important nor urgent'} as const;
+export function priorityLabel(row: Entry) { return row.momentum_priority_band && row.momentum_priority_rank ? row.momentum_priority_band + row.momentum_priority_rank : 'Unranked'; }
+export function order(a: Entry, b: Entry) {
+  const rank = (r: Entry) => r.momentum_priority_band && r.momentum_priority_rank ? 'ABC'.indexOf(r.momentum_priority_band) * 1000 + r.momentum_priority_rank : 4000;
+  return rank(a) - rank(b) || a.priority - b.priority || (a.due_date ?? '').localeCompare(b.due_date ?? '') || a.title.localeCompare(b.title);
+}
 export function scheduled(rows: Entry[], date: string, carry = false) {
   return rows.filter(r => r.due_date === date || (carry && r.due_date !== null && r.due_date < date && pending(r.momentum_state))).sort(order);
 }

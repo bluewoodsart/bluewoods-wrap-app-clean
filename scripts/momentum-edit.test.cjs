@@ -42,12 +42,16 @@ function harness(result, editing) {
   }
   return {form:find(tree),calls,states};
 }
-const input = {title:'  Relax Wax  ',details:'Door lettering',date:'',project:'Relax Wax',note:'Confirm contact'};
+const input = {title:'  Relax Wax  ',details:'Door lettering',date:'',project:'Relax Wax',note:'Confirm contact',goal:'Improve storefront',band:'A',rank:'1',quadrant:'2'};
 test('new unscheduled work saves under the signed-in owner and appears in Backlog',async()=>{
   const h=harness({data:{id:'new',title:'Relax Wax'},error:null});
   assert.equal(await h.form.props.onSave(input),true);
   const payload=h.calls.find(c=>c[0]==='insert')[1];
   assert.equal(payload.title,'Relax Wax');
+  assert.equal(payload.momentum_priority_band,'A');
+  assert.equal(payload.momentum_priority_rank,1);
+  assert.equal(payload.momentum_quadrant,2);
+  assert.equal(payload.momentum_goal,'Improve storefront');
   assert.equal(payload.due_date,null);
   assert.equal(payload.category,'backlog:other');
   assert.equal(payload.momentum_owner,'owner');
@@ -69,4 +73,22 @@ test('conflicting saves retain the editor and report failure',async()=>{
   assert.equal(await h.form.props.onSave({...input,date:'2026-12-20'}),false);
   assert.equal(h.states[10],row);
   assert.match(h.states[7],/Could not confirm/);
+});
+
+
+test('invalid priority order is rejected before database access',async()=>{
+  for(const rank of ['0','1.5','1000','bad']) {
+    const h=harness({data:{id:'new'},error:null});
+    assert.equal(await h.form.props.onSave({...input,rank}),false);
+    assert.equal(h.calls.length,0);
+  }
+});
+
+test('clearing a rank and quadrant writes null without leaving an orphaned order',async()=>{
+  const h=harness({data:{id:'new'},error:null});
+  assert.equal(await h.form.props.onSave({...input,band:'',quadrant:''}),true);
+  const payload=h.calls.find(c=>c[0]==='insert')[1];
+  assert.equal(payload.momentum_priority_band,null);
+  assert.equal(payload.momentum_priority_rank,null);
+  assert.equal(payload.momentum_quadrant,null);
 });
