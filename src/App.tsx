@@ -28,6 +28,7 @@ import ShortIntakeFlow from "./components/ShortIntakeFlow";
 import BannerQuoteFlow from "./components/BannerQuoteFlow";
 import SignageQuoteFlow from "./components/SignageQuoteFlow";
 import StickerQuoteFlow from "./components/StickerQuoteFlow";
+import AdamReferral from "./pages/AdamReferral";
 import BrandChannelLanding from "./components/BrandChannelLanding";
 import FullWrapQuoteFlow from "./components/FullWrapQuoteFlow";
 import WheelersTowingLanding from "./pages/WheelersTowingLanding";
@@ -114,6 +115,7 @@ const App = () => {
               <Route path="/jazzy" element={<BrandChannelLanding channel={jazzyChannel} />} />
               <Route path="/jarrel" element={<BrandChannelLanding channel={jarrelChannel} />} />
               <Route path="/anthony" element={<BrandChannelLanding channel={anthonyChannel} />} />
+              <Route path="/adam/refer" element={<AdamReferral />} />
               <Route path="/adam" element={<BrandChannelLanding channel={adamChannel} />} />
               <Route path="/wesley" element={<BrandChannelLanding channel={wesleyChannel} />} />
               <Route path="/zoe" element={<ZoeWelcome />} />
