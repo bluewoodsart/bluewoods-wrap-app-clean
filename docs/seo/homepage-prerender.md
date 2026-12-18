@@ -1,6 +1,6 @@
 # Homepage HTML rendering
 
-`npm run build` now generates `dist/home.html` from the existing `Index` React component using Vite SSR and React's server renderer. Vercel serves it only at `/`; `dist/index.html` remains the generic SPA fallback. The client entry remains unchanged and replaces the initial homepage markup with the full application, preserving routing, attribution, authentication and quote workflows.
+`npm run build` now generates `dist/index.html` from the existing `Index` React component using Vite SSR and React's server renderer. Vercel serves it only at `/`; `dist/app.html` remains the generic SPA fallback. The client entry remains unchanged and replaces the initial homepage markup with the full application, preserving routing, attribution, authentication and quote workflows.
 
 The generated page carries the existing homepage title/description/assets, its self-canonical, and the same Organization schema used by RouteSeo. It includes the real homepage portfolio, local copy, FAQs, service links and quote links, not alternate crawler-only text. Do not add home markup/canonical to the generic SPA fallback.
 

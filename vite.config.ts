@@ -18,7 +18,8 @@ export default defineConfig({
     configurePreviewServer(server) {
       server.middlewares.use((req, _res, next) => {
         const url = new URL(req.url || '/', 'http://localhost');
-        if (url.pathname === '/') req.url = '/home.html' + url.search;
+        if (url.pathname !== '/' && !path.extname(url.pathname)) req.url = '/app.html' + url.search;
+        if (url.pathname === '/network-advertising') req.url = '/network-advertising.html' + url.search;
         if (/^\/services\/(vehicle-wraps|custom-banners|vehicle-magnets|stickers-decals|business-signs|window-graphics)\/?$/.test(url.pathname)) {
           req.url = url.pathname.replace(/\/$/, '') + '.html' + url.search;
         }

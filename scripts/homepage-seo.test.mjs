@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const home = await readFile(new URL('../dist/home.html', import.meta.url), 'utf8');
-const app = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+const home = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+const app = await readFile(new URL('../dist/app.html', import.meta.url), 'utf8');
 const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 
 test('homepage has rendered real content and service links before JavaScript', () => {
@@ -30,8 +30,8 @@ test('app assets are retained and private/unknown routes use unchanged SPA shell
   assert.match(home, /type="module"/);
   assert.match(app, /<div id="root"><\/div>/);
   assert.doesNotMatch(app, /rel="canonical"|<h1/);
-  assert.deepEqual(config.rewrites[0], {source:'/', destination:'/home.html'});
-  assert.equal(config.rewrites.at(-1).destination, '/index.html');
-  assert.equal(config.rewrites.filter(r => r.destination === '/home.html').length, 1);
+  assert.deepEqual(config.rewrites[0], {source:'/', destination:'/index.html'});
+  assert.equal(config.rewrites.at(-1).destination, '/app.html');
+  assert.equal(config.rewrites.filter(r => r.destination === '/index.html').length, 1);
   assert.ok(!config.rewrites.some(r => r.source === '/banner'));
 });

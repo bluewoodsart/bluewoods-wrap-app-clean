@@ -5,7 +5,7 @@ Combines the saved October 28 visual refresh with the existing homepage prerende
 - Light layout, one inquiry form, video area, existing six services, FAQs and local copy.
 - Retains the current wrap portfolio, truck advertising section, account links and detailed quote routes.
 - Adds a service selector and uses the existing public submit_service_quote RPC, including its advisory-lock retry deduplication and CRM product mapping. Rep attribution uses the existing helpers. This RPC records its existing service-page source label; this release does not introduce separate homepage analytics attribution.
-- Generates home.html from the actual React homepage with canonical and Organization metadata. Only / is rewritten; the generic app shell, service pages and private routes retain their routing.
+- Generates index.html from the actual React homepage with canonical and Organization metadata. The root index file is rendered; the app fallback is app.html; the generic app shell, service pages and private routes retain their routing.
 - The form is disabled until JavaScript initializes, preventing the prerendered form from submitting contact details via a native GET. Without JavaScript, a phone contact link is shown.
 - VITE_HOMEPAGE_VIDEO_URL supports a hosted video when one is supplied. No credential/configuration changes or video upload were made; the existing draft's coming-soon area remains.
 
