@@ -20,9 +20,12 @@ export default function MonthlyExpenses(){
   const flight=useRef(false);
   const draftId=useRef(crypto.randomUUID());
   const reload=useCallback(async()=>{
-    const {data,error:err}=await supabase.from('bwb_monthly_expenses').select('*').order('vendor').limit(1000);
-    if(err)throw err;
-    setRows(data??[]);
+    const all:Expense[]=[];
+    for(let start=0;;start+=500){
+      const {data,error:err}=await supabase.from('bwb_monthly_expenses').select('*').order('vendor').order('id').range(start,start+499);
+      if(err)throw err;all.push(...(data??[]));if(!data||data.length<500)break;
+    }
+    setRows(all);
     if(taskId){
       const {data:task,error:taskError}=await supabase.from('bwb_owner_daily_tasks').select('title').eq('id',taskId).eq('momentum_work_area','expenses').single();
       if(taskError)throw taskError;

@@ -27,7 +27,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   useEffect(() => { const t = window.setInterval(() => setNow(dayKey()), 30_000); return () => window.clearInterval(t); }, []);
   const tomorrow = shiftDay(now, 1);
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<typeof views[number]>(params.get('view') === 'assistant-requests' ? 'Assistant Requests' : params.get('view') === 'weekly-review' ? 'Weekly Review' : params.get('view') === 'calendar' ? 'Calendar' : params.get('view') === 'goals' ? 'Goals' : params.get('view') === 'backlog' ? 'Backlog' : 'Today');
+  const [view, setView] = useState<typeof views[number]>(params.get('view') === 'handoff' ? 'Pick up today' : params.get('view') === 'assistant-requests' ? 'Assistant Requests' : params.get('view') === 'weekly-review' ? 'Weekly Review' : params.get('view') === 'calendar' ? 'Calendar' : params.get('view') === 'goals' ? 'Goals' : params.get('view') === 'backlog' ? 'Backlog' : 'Today');
   const calendarDate = params.get('date');
   const [selected, setSelected] = useState(validDay(calendarDate) ? calendarDate : now);
   function setCalendarDate(date: string) {
@@ -36,7 +36,8 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   }
   function changeView(v: typeof views[number]) {
     setView(v); setEdit(null); setTaskEdit(null);
-    if (v === 'Calendar') setCalendarDate(selected);
+    if (v === 'Pick up today') setParams(prev=>{const p=new URLSearchParams(prev);p.set('view','handoff');p.delete('date');return p;},{replace:true});
+    else if (v === 'Calendar') setCalendarDate(selected);
     else if (v === 'Backlog' || v === 'Goals' || v === 'Weekly Review' || v === 'Assistant Requests') setParams(prev=>{const p=new URLSearchParams(prev);p.set('view',v.toLowerCase().replace(/ /g,'-'));p.delete('date');return p;},{replace:true});
     else if (params.has('view')) setParams(prev => {const next=new URLSearchParams(prev);next.delete('view');next.delete('date');return next;},{replace:true});
   }
@@ -54,9 +55,14 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   const [requestTask,setRequestTask] = useState<Entry|null>(null);
 
   const reload = useCallback(async () => {
-    const { data, error: err } = await supabase.from('bwb_owner_daily_tasks').select('momentum_work_area,momentum_priority_band,momentum_priority_rank,momentum_quadrant,id,title,category,details,due_date,completed_at,updated_at,priority,momentum_state,momentum_kind,momentum_parent,momentum_project,momentum_department,momentum_role,momentum_function,momentum_goal,momentum_skill,momentum_person,momentum_note,momentum_answer,momentum_history').not('momentum_owner','is',null).order('due_date').order('id').limit(1000);
-    if (err) throw err;
-    setRows((data ?? []) as Entry[]);
+    const all: Entry[] = [];
+    for (let start=0;;start+=500) {
+      const { data, error: err } = await supabase.from('bwb_owner_daily_tasks').select('momentum_work_area,momentum_priority_band,momentum_priority_rank,momentum_quadrant,id,title,category,details,due_date,completed_at,updated_at,priority,momentum_state,momentum_kind,momentum_parent,momentum_project,momentum_department,momentum_role,momentum_function,momentum_goal,momentum_skill,momentum_person,momentum_note,momentum_answer,momentum_history').not('momentum_owner','is',null).order('due_date').order('id').range(start,start+499);
+      if (err) throw err;
+      all.push(...(data ?? []) as Entry[]);
+      if (!data || data.length < 500) break;
+    }
+    setRows(all);
   }, []);
   useEffect(() => {
     reload().catch(() => setError('Could not load Momentum. Use Refresh to try again.')).finally(() => setLoading(false));
