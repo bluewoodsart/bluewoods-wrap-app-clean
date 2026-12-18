@@ -1,3 +1,4 @@
+import WorkspaceIntroductionPreview from '@/components/admin/WorkspaceIntroductionPreview';
 import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
@@ -267,6 +268,10 @@ const Admin = () => {
     return <Navigate to="/rep" replace />;
   }
 
+  if (requestedTab === 'introduction' && adminUser.role === 'owner_admin') {
+    return <WorkspaceIntroductionPreview />;
+  }
+
   const canViewPricingSandbox = adminUser.role === 'owner_admin' || adminUser.role === 'staff';
   const routeParams = new URLSearchParams(location.search);
   const requestedTab = routeParams.get('tab');
@@ -383,7 +388,7 @@ const Admin = () => {
       {adminUser.role === 'owner_admin' && (
         <div className="border-b border-slate-800 bg-slate-950 px-4 py-3 text-white md:px-8">
           <div className="mx-auto max-w-7xl">
-            <p className="mb-2 text-[10px] font-black uppercase tracking-[0.16em] text-cyan-300">Owner Command Center</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="mb-2 text-[10px] font-black uppercase tracking-[0.16em] text-cyan-300">Owner Command Center</p><Link className="text-sm font-semibold text-cyan-200 underline" to="/admin?tab=introduction">Workspace Introduction Preview</Link></div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               <Button variant="outline" asChild className="justify-start border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950">
                 <Link to="/"><ExternalLink className="mr-2 h-4 w-4" />Main Website</Link>
