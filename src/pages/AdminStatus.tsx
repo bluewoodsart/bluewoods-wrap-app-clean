@@ -26,6 +26,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import FileUpload from '@/components/FileUpload';
 import NewQuoteRequest from '@/components/admin/NewQuoteRequest';
+import { RepJobEconomics } from '@/components/RepMomentumPilot';
 import { QuoteInvoiceBuilder } from '@/components/QuoteInvoiceBuilder';
 import WesleyWingsProofGallery from '@/components/WesleyWingsProofGallery';
 import { CustomerContactEditor, type SavedCustomerContact } from '@/components/admin/CustomerContactEditor';
@@ -3959,6 +3960,9 @@ const AdminStatus = ({ enableBulkActions = false, currentAdminRole, currentAdmin
 
                 <section className="order-3">
                   <h3 className="mb-3 text-sm font-semibold text-slate-950">Proposal / Invoice</h3>
+                  {currentAdminRole === 'owner_admin' && activeQuote.rep_slug === 'adam' && (
+                    <div className="mb-3"><RepJobEconomics key={activeQuote.id} quoteId={activeQuote.id} owner /></div>
+                  )}
                   <QuoteInvoiceBuilder
                     quoteRequestId={activeQuote.id}
                     orderNumber={activeQuote.quote_id || activeQuote.id}
