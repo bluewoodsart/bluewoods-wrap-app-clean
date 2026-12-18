@@ -16,6 +16,7 @@ import { runMobileTouchAction } from '@/lib/mobileTouch';
 import StaffFeed from '@/components/StaffFeed';
 import UrgentLeadResponseCenter, { type UrgentLeadRow } from '@/components/UrgentLeadResponseCenter';
 import ZoeGameHub from '@/components/ZoeGameHub';
+import RepMomentumPilot from '@/components/RepMomentumPilot';
 import DavidBannerRepPortal from '@/components/DavidBannerRepPortal';
 import { formatWebsiteHeroReferences, WEBSITE_HERO_REFERENCE_RULE } from '@/lib/websiteHeroReference';
 import { supabase } from '@/lib/supabase';
@@ -1643,6 +1644,33 @@ const RepPortal = () => {
             </div>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+
+  if (adminUser.rep_slug === 'adam' && adminUser.role === 'sales_rep') {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <header className="border-b bg-white">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+            <div><p className="text-xs font-bold uppercase text-slate-600">SlapWrapz Rep Portal</p>
+              <p className="font-semibold">{adminUser.display_name || 'Adam'}</p></div>
+            <Button variant="outline" size="sm" disabled={signingOut} onClick={() => void handleLogout()}>{signingOut ? 'Signing out…' : 'Log out'}</Button>
+          </div>
+        </header>
+        <main className="mx-auto max-w-5xl px-4 py-5">
+          {error && <p className="mb-3 text-sm text-red-700" role="alert">Could not load assigned jobs. <button type="button" className="underline" onClick={() => void loadPortal()}>Try again</button></p>}
+          <RepMomentumPilot loading={loadingQuotes} onRefresh={loadPortal} jobs={quotes.map((quote) => {
+            const followUp = getFollowUpSummary(quote).next_follow_up_task;
+            const vehicle = formatValue(getVehicleValue(quote));
+            const project = getProjectTitle(quote);
+            return { id: quote.id, reference: quote.quote_id || quote.id, name: quote.customer_name,
+              email: quote.customer_email, phone: quote.customer_phone,
+              label: [vehicle, project].filter((value) => value && value !== '-').join(' · ') || getProductLabel(quote),
+              status: quote.status, followUp: followUp?.task_text || null, due: followUp?.due_date || null };
+          })} />
+        </main>
       </div>
     );
   }
