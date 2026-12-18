@@ -16,6 +16,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/", "destination": "/home.html" },
     {
       "source": "/network-advertising",
       "destination": "/network-advertising.html"
