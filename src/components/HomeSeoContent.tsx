@@ -1,6 +1,7 @@
 import WrapPortfolio from '@/components/WrapPortfolio';
 
 
+
 const services = [
   {
     "slug": "vehicle-wraps",
@@ -78,6 +79,7 @@ export default function HomeSeoContent() {
       <p className="text-xl font-bold">SlapWrapz <span className="text-sm font-normal text-slate-600">by Blue Woods Brands</span></p>
       <nav aria-label="Services" className="mt-6 flex flex-wrap gap-x-6 gap-y-4">{services.map(s => <a key={s.slug} href={'/services/' + s.slug} className="text-cyan-800 underline underline-offset-4">{s.name}</a>)}</nav>
       <p className="mt-6 text-sm text-slate-600">Custom graphics for vehicles, businesses, and events. Fayetteville, Georgia.</p>
+      <nav aria-label="Legal" className="mt-4 flex gap-5 text-sm text-cyan-800 underline"><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a></nav>
       <nav aria-label="Project and account links" className="mt-6 flex flex-wrap gap-5 text-sm text-cyan-800 underline"><a href="/wraps">Quick quote</a><a href="/wraps/full">Detailed project and uploads</a><a href="/admin">Login</a><a href="/register">Register</a></nav>
     </div></footer>
   </>;

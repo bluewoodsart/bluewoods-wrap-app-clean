@@ -17,6 +17,7 @@ const Index: React.FC<IndexProps> = () => {
   useEffect(() => setReady(true), []);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [savedEmailRequest, setSavedEmailRequest] = useState('');
   const [error, setError] = useState('');
   const submitting = useRef(false);
   // Keep the same inquiry identity when retrying a failed request.
@@ -30,29 +31,49 @@ const Index: React.FC<IndexProps> = () => {
     const goal = String(values.get('goal') || '').trim();
     const phone = String(values.get('phone') || '').trim();
     const service = String(values.get('service') || '');
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || goal.length < 5 || phone.replace(/\D/g, '').length < 7 || !servicePages.some(item => item.slug === service)) {
+    const selected = servicePages.find(item => item.slug === service);
+    if (!savedEmailRequest && (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || goal.length < 5 || phone.replace(/\D/g, '').length < 7 || !selected)) {
       setError('Please add your name, email, phone number (at least 7 characters), and a little about your project.');
       return;
     }
     submitting.current = true;
     setSending(true);
     setError('');
+    let emailRequest = savedEmailRequest;
     try {
-      const rep = getRepAttributionForSlug(getStoredRepSlug());
-      quoteId.current ||= crypto.randomUUID();
-      const { data, error: submitError } = await supabase.rpc('submit_service_quote', {
-        p_submission_id: quoteId.current,
-        p_service_slug: service,
-        p_contact: { name, email, phone, preferredContact: 'email' },
-        p_details: { notes: goal },
-        p_rep_slug: rep.rep_slug || null,
-        p_rep_email: rep.rep_email || null,
-        p_assigned_rep_name: rep.assigned_rep_name || null,
+      if (!emailRequest && selected) {
+        const rep = getRepAttributionForSlug(getStoredRepSlug());
+        const contactInfo = { name, email, phone, preferredContact: 'email' };
+        quoteId.current ||= crypto.randomUUID();
+        const { data, error: submitError } = await supabase.rpc('submit_service_quote', {
+          p_submission_id: quoteId.current,
+          p_service_slug: service,
+          p_contact: contactInfo,
+          p_details: { notes: goal },
+          p_rep_slug: rep.rep_slug || null,
+          p_rep_email: rep.rep_email || null,
+          p_assigned_rep_name: rep.assigned_rep_name || null,
+        });
+        if (submitError || !data) throw submitError || new Error('Save could not be confirmed.');
+        emailRequest = JSON.stringify({
+          contactInfo,
+          quoteDetails: {
+            quoteId: data, selectedService: selected.name, productType: selected.type, goal,
+            ...rep, ...(selected.type === 'banner' ? { banner: { notes: goal } } : {}),
+          },
+          uploadedFiles: [],
+        });
+        setSavedEmailRequest(emailRequest);
+      }
+      const response = await fetch('/api/send-quote-emails', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: emailRequest,
       });
-      if (submitError || !data) throw submitError || new Error('Save could not be confirmed.');
+      if (!response.ok || !(await response.json()).sentEmails?.includes('customer')) {
+        throw new Error('Confirmation email could not be confirmed.');
+      }
       setSent(true);
     } catch {
-      setError('Your request could not be confirmed. Your details are still here. Please try again.');
+      setError(emailRequest ? 'Your request is saved. Please retry the confirmation email.' : 'Your request could not be confirmed. Your details are still here. Please try again.');
     } finally {
       submitting.current = false;
       setSending(false);
@@ -107,7 +128,7 @@ const Index: React.FC<IndexProps> = () => {
                   <h2 id="inquiry-heading" className="text-2xl font-bold tracking-tight">What can we make for you?</h2>
                   <p className="mt-2 text-sm text-slate-600">One quick message is all it takes to get started.</p>
                   <noscript><p>Please enable JavaScript to send your request, or <a href="tel:+17706690861">call 770-669-0861</a>.</p></noscript>
-                  <fieldset disabled={!ready || sending} className="mt-5 space-y-3">
+                  <fieldset disabled={!ready || sending || !!savedEmailRequest} className="mt-5 space-y-3">
                     <label className="block text-sm font-semibold">Service<select className={field} name="service" required defaultValue=""><option value="" disabled>Choose a service</option>{servicePages.map(service => <option key={service.slug} value={service.slug}>{service.name}</option>)}</select></label>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="block text-sm font-semibold">Your name<input className={field} name="name" autoComplete="name" required maxLength={120} /></label>
@@ -115,12 +136,12 @@ const Index: React.FC<IndexProps> = () => {
                     </div>
                     <label className="block text-sm font-semibold">Email<input className={field} name="email" type="email" autoComplete="email" required maxLength={254} /></label>
                     <label className="block text-sm font-semibold">Tell us about your project<textarea className={field + ' min-h-20 resize-y'} name="goal" rows={2} required minLength={5} maxLength={4000} placeholder="A van wrap, a banner, new business signs…" /></label>
-                    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-                    <button type="submit" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-800 px-4 py-3 font-bold text-white hover:bg-cyan-900 disabled:opacity-60">
-                      {sending ? 'Sending…' : 'Send my request'}<ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </fieldset>
+                    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+                    <button disabled={!ready || sending} type="submit" className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-800 px-4 py-3 font-bold text-white hover:bg-cyan-900 disabled:opacity-60">
+                      {sending ? 'Sending…' : savedEmailRequest ? 'Retry confirmation email' : 'Send my request'}<ArrowRight aria-hidden="true" className="h-4 w-4" />
                     </button>
                     <p className="text-xs leading-5 text-slate-500">We’ll email you about your request. No artwork or uploads needed yet.</p>
-                  </fieldset>
                 </form>
               )}
             </div>

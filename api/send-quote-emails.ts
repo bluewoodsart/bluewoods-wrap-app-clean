@@ -272,7 +272,7 @@ const uploadedFileList = (uploadedFiles: QuoteEmailRequest['uploadedFiles'] = []
   `;
 };
 
-const sendEmail = async (apiKey: string, label: string, payload: Record<string, unknown>) => {
+const sendEmail = async (apiKey: string, label: string, payload: Record<string, unknown>, idempotencyKey?: string) => {
   if (RESEND_API_URL.protocol !== 'https:') {
     throw new Error(`Invalid Resend API URL protocol: ${RESEND_API_URL.protocol}`);
   }
@@ -293,6 +293,7 @@ const sendEmail = async (apiKey: string, label: string, payload: Record<string, 
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
+          ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
           'Content-Length': Buffer.byteLength(body).toString()
         }
       },
@@ -336,7 +337,7 @@ const parseBody = (body: unknown): QuoteEmailRequest => {
 
 type EmailLabel = 'customer' | 'business' | 'sales rep';
 
-const sendLoggedEmail = async (apiKey: string, label: EmailLabel, payload: Record<string, unknown>) => {
+const sendLoggedEmail = async (apiKey: string, label: EmailLabel, payload: Record<string, unknown>, idempotencyKey?: string) => {
   console.log(`${label} email attempt started:`, {
     toDomain: getEmailDomain(payload.to),
     ccDomain: getEmailDomain(payload.cc),
@@ -344,7 +345,7 @@ const sendLoggedEmail = async (apiKey: string, label: EmailLabel, payload: Recor
   });
 
   try {
-    await sendEmail(apiKey, label, payload);
+    await sendEmail(apiKey, label, payload, idempotencyKey);
     console.log(`${label} email result: sent`);
   } catch (error) {
     console.error(`${label} email error:`, error instanceof Error ? error.message : error);
@@ -712,10 +713,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       toDomain: assignedRep ? getEmailDomain(assignedRep.email) : 'none',
       target: assignedRep?.email || 'none'
     });
+    const webQuoteId = getStringValue(quoteDetails.quoteId);
+    const sendQuoteEmail = (label: EmailLabel, payload: Record<string, unknown>) => {
+      const key = /^WEB-[a-f0-9-]{36}$/i.test(webQuoteId) ? webQuoteId + '/' + label.replace(' ', '-') : undefined;
+      return sendLoggedEmail(apiKey, label, payload, key);
+    };
     const emailJobs: Array<{ label: EmailLabel; job: Promise<void> }> = [
       {
         label: 'business',
-        job: sendLoggedEmail(apiKey, 'business', {
+        job: sendQuoteEmail('business', {
           from: FROM_EMAIL,
           to: BUSINESS_LEAD_EMAIL,
           subject: isBannerRequest ? 'New Banner Quote Request' : 'New SlapWrapz quote request',
@@ -734,7 +740,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       },
       {
         label: 'customer',
-        job: sendLoggedEmail(apiKey, 'customer', {
+        job: sendQuoteEmail('customer', {
           from: FROM_EMAIL,
           to: customerEmail,
           reply_to: 'abussey@gmail.com',
@@ -750,7 +756,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (assignedRep) {
       emailJobs.push({
         label: 'sales rep',
-        job: sendLoggedEmail(apiKey, 'sales rep', {
+        job: sendQuoteEmail('sales rep', {
           from: FROM_EMAIL,
           to: assignedRep.email,
           subject: isBannerRequest ? 'URGENT: New banner lead — contact within 5 minutes' : 'URGENT: New SlapWrapz lead — contact within 5 minutes',
