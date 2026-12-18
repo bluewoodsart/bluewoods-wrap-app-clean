@@ -58,7 +58,25 @@ const VoiceDictationButton = ({
   const [voiceMessage, setVoiceMessage] = useState('');
   const supported = Boolean(getSpeechRecognition());
 
-  useEffect(() => () => recognitionRef.current?.abort(), []);
+  useEffect(() => () => {
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      recognition.onresult = null;
+      recognition.onstart = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      recognition.abort();
+    }
+    recognitionRef.current = null;
+  }, []);
+  useEffect(() => {
+    if (disabled && recognitionRef.current) {
+      recognitionRef.current.onresult = null;
+      recognitionRef.current.abort();
+      recognitionRef.current = null;
+      setListening(false);
+    }
+  }, [disabled]);
   useEffect(() => {
     if (!listening) return;
     const timer = window.setInterval(() => setElapsedSeconds((current) => current + 1), 1000);
@@ -66,10 +84,12 @@ const VoiceDictationButton = ({
   }, [listening]);
 
   const toggleListening = () => {
+    if (disabled) return;
     if (listening) {
       recognitionRef.current?.stop();
       return;
     }
+    if (recognitionRef.current) return;
 
     const Recognition = getSpeechRecognition();
     if (!Recognition) {
