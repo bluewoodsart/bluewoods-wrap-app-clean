@@ -11,6 +11,7 @@ import BlueWoodsMarketingWorkspace, { type BlueWoodsMarketingSectionId } from '@
 import ClientCrmDirectory from '@/components/admin/ClientCrmDirectory';
 import PricingCalculatorSandbox from '@/components/admin/PricingCalculatorSandbox';
 import StaticClingMaterialCosts from '@/components/admin/StaticClingMaterialCosts';
+import ReferralTree from '@/components/admin/ReferralTree';
 import RepOnboardingPromptCard from '@/components/admin/RepOnboardingPromptCard';
 import VideoInstructionReview from '@/components/admin/VideoInstructionReview';
 import ProductionHub from '@/components/admin/ProductionHub';
@@ -482,6 +483,7 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="rep-onboarding" className="mt-0">
+            {adminUser.role === 'owner_admin' && <ReferralTree />}
             <RepOnboardingPromptCard />
           </TabsContent>
 
