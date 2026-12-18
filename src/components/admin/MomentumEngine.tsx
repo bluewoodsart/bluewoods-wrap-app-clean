@@ -1,3 +1,6 @@
+import MomentumExpenseProgress from './MomentumExpenseProgress';
+import { linkedWork, workAreas } from './momentumWork';
+import MomentumHandoff from './MomentumHandoff';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -12,7 +15,7 @@ import MomentumTaskForm, { type TaskInput } from './MomentumTaskForm';
 import { supabase } from '@/lib/supabase';
 import { order, priorityLabel, quadrantLabels, actionable, dayKey, dimensions, groups, isWin, labels, pending, scheduled, shiftDay, skills, validDay, victories, type Entry, type State } from './momentumModel';
 
-const views = ['Today', 'Tomorrow', 'Calendar', 'Goals', 'Backlog', 'Weekly Review', 'Assistant Requests', 'Daily Victory Report', 'Skill Forest'] as const;
+const views = ['Today', 'Pick up today', 'Tomorrow', 'Calendar', 'Goals', 'Backlog', 'Weekly Review', 'Assistant Requests', 'Daily Victory Report', 'Skill Forest'] as const;
 const recording = '/admin?tab=marketing&section=podcasts&show=press-play#podcast-recording-room';
 const dateLabel = (date: string) => date ? new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z')) : '';
 const dates = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -24,7 +27,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   useEffect(() => { const t = window.setInterval(() => setNow(dayKey()), 30_000); return () => window.clearInterval(t); }, []);
   const tomorrow = shiftDay(now, 1);
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<typeof views[number]>(params.get('view') === 'assistant-requests' ? 'Assistant Requests' : params.get('view') === 'weekly-review' ? 'Weekly Review' : params.get('view') === 'calendar' ? 'Calendar' : params.get('view') === 'goals' ? 'Goals' : params.get('view') === 'backlog' ? 'Backlog' : 'Today');
+  const [view, setView] = useState<typeof views[number]>(params.get('view') === 'handoff' ? 'Pick up today' : params.get('view') === 'assistant-requests' ? 'Assistant Requests' : params.get('view') === 'weekly-review' ? 'Weekly Review' : params.get('view') === 'calendar' ? 'Calendar' : params.get('view') === 'goals' ? 'Goals' : params.get('view') === 'backlog' ? 'Backlog' : 'Today');
   const calendarDate = params.get('date');
   const [selected, setSelected] = useState(validDay(calendarDate) ? calendarDate : now);
   function setCalendarDate(date: string) {
@@ -33,7 +36,8 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   }
   function changeView(v: typeof views[number]) {
     setView(v); setEdit(null); setTaskEdit(null);
-    if (v === 'Calendar') setCalendarDate(selected);
+    if (v === 'Pick up today') setParams(prev=>{const p=new URLSearchParams(prev);p.set('view','handoff');p.delete('date');return p;},{replace:true});
+    else if (v === 'Calendar') setCalendarDate(selected);
     else if (v === 'Backlog' || v === 'Goals' || v === 'Weekly Review' || v === 'Assistant Requests') setParams(prev=>{const p=new URLSearchParams(prev);p.set('view',v.toLowerCase().replace(/ /g,'-'));p.delete('date');return p;},{replace:true});
     else if (params.has('view')) setParams(prev => {const next=new URLSearchParams(prev);next.delete('view');next.delete('date');return next;},{replace:true});
   }
@@ -51,9 +55,14 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   const [requestTask,setRequestTask] = useState<Entry|null>(null);
 
   const reload = useCallback(async () => {
-    const { data, error: err } = await supabase.from('bwb_owner_daily_tasks').select('momentum_priority_band,momentum_priority_rank,momentum_quadrant,id,title,category,details,due_date,completed_at,updated_at,priority,momentum_state,momentum_kind,momentum_parent,momentum_project,momentum_department,momentum_role,momentum_function,momentum_goal,momentum_skill,momentum_person,momentum_note,momentum_answer,momentum_history').not('momentum_owner','is',null).order('due_date').order('id').limit(1000);
-    if (err) throw err;
-    setRows((data ?? []) as Entry[]);
+    const all: Entry[] = [];
+    for (let start=0;;start+=500) {
+      const { data, error: err } = await supabase.from('bwb_owner_daily_tasks').select('momentum_work_area,momentum_priority_band,momentum_priority_rank,momentum_quadrant,id,title,category,details,due_date,completed_at,updated_at,priority,momentum_state,momentum_kind,momentum_parent,momentum_project,momentum_department,momentum_role,momentum_function,momentum_goal,momentum_skill,momentum_person,momentum_note,momentum_answer,momentum_history').not('momentum_owner','is',null).order('due_date').order('id').range(start,start+499);
+      if (err) throw err;
+      all.push(...(data ?? []) as Entry[]);
+      if (!data || data.length < 500) break;
+    }
+    setRows(all);
   }, []);
   useEffect(() => {
     reload().catch(() => setError('Could not load Momentum. Use Refresh to try again.')).finally(() => setLoading(false));
@@ -96,11 +105,13 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   }
 
   async function saveTask(input: TaskInput, row?: Entry) {
+    if (input.workArea && !Object.prototype.hasOwnProperty.call(workAreas, input.workArea)) return false;
     if (flight.current || !input.title.trim() || (input.date && !validDay(input.date))) return false;
     if ((input.band && (!['A','B','C'].includes(input.band) || !Number.isInteger(Number(input.rank)) || Number(input.rank) < 1 || Number(input.rank) > 999)) || (input.quadrant && !['1','2','3','4'].includes(input.quadrant))) {setError('Choose a valid priority order and importance/urgency choice.'); return false;}
     flight.current = true; setBusy(true); setError(''); setStatus('');
     try {
       const changes = {
+        momentum_work_area: input.workArea || null,
         momentum_goal: input.goal.trim(),
         momentum_priority_band: input.band || null, momentum_priority_rank: input.band ? Number(input.rank) : null,
         momentum_quadrant: input.quadrant ? Number(input.quadrant) : null,
@@ -157,7 +168,10 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
   };
   const actions = (row: Entry, prominent = false) => {
     const done = row.momentum_kind === 'task' && pending(row.momentum_state);
+    const destination = linkedWork(row);
     return <div className="flex flex-wrap gap-2">
+      {row.momentum_work_area==='expenses' && <div className="w-full"><MomentumExpenseProgress taskId={row.id}/></div>}
+      {destination && <Button size="sm" asChild><Link to={destination.href + '&momentumTask=' + encodeURIComponent(row.id)}>Open {destination.label.toLowerCase()}</Link></Button>}
       <Button size="sm" variant="outline" disabled={busy} onClick={() => {setEdit(null); setTaskEdit(row);}}>Edit task</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => {setRequestTask(row);changeView('Assistant Requests');}}>Ask assistant</Button>
       {row.momentum_kind === 'exercise' && <><Button size="sm" disabled={busy} onClick={() => onEdit(row,'answer')}>{row.momentum_answer ? 'Edit written answer' : 'Write answer'}</Button><Button size="sm" variant="outline" asChild><Link to={recording}>Record in Press Play</Link></Button></>}
@@ -197,6 +211,7 @@ export default function MomentumEngine({appearance}:{appearance:ReturnType<typeo
     {error && <p role="alert" className="bwb-error text-sm text-rose-800">{error} <button type="button" className="underline" onClick={() => {setError(''); void reload().catch(() => setError('Could not refresh Momentum.'));}}>Refresh</button></p>}
     {status && <p role="status" className="bwb-victory text-sm font-semibold text-emerald-800">{status}</p>}
     {loading ? <p role="status">Loading Momentum…</p> : <>
+      {(view === 'Today' || view === 'Pick up today') && <MomentumHandoff rows={rows.filter(r=>!isGoalRow(r))} today={now} renderRow={renderRow} expanded={view==='Pick up today'}/>}
       {view === 'Assistant Requests' && <MomentumRequests key={requestTask?.id??'general'} task={requestTask}/>}
       {view !== 'Assistant Requests' && (taskEdit ? <MomentumTaskForm key={taskEdit.id} row={taskEdit} today={now} busy={busy} onSave={input => saveTask(input,taskEdit)} onCancel={() => setTaskEdit(null)}/> : <MomentumTaskForm today={now} busy={busy} onSave={input => saveTask(input)}/>)}
       {['Today','Tomorrow','Daily Victory Report'].includes(view) && <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{dateLabel(day)}</p>{view === 'Daily Victory Report' && <label className="text-sm">Choose date <input className="bwb-field rounded border p-1" type="date" value={selected} onChange={e => dates(e.target.value) && setSelected(e.target.value)} /></label>}</div>}

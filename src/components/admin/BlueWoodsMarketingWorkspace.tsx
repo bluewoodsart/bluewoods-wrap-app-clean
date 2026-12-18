@@ -1,3 +1,4 @@
+import MonthlyExpenses from './MonthlyExpenses';
 import WrapPortfolioLibrary from '@/components/admin/WrapPortfolioLibrary';
 import { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
@@ -35,6 +36,7 @@ import BannerLeadCampaignBoard from '@/components/admin/BannerLeadCampaignBoard'
 import MarketingProspectWorkspace from '@/components/admin/MarketingProspectWorkspace';
 
 export type BlueWoodsMarketingSectionId =
+  | 'monthly-expenses'
   | 'momentum'
   | 'overview'
   | 'master-front-end'
@@ -65,6 +67,7 @@ interface NavigationItem {
 }
 
 const navigation: NavigationItem[] = [
+  { id: 'monthly-expenses', label: 'Monthly expenses', icon: ListChecks },
   { id: 'momentum', label: 'Momentum', icon: ListChecks },
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'master-front-end', label: 'Master Front End', icon: Monitor },
@@ -355,6 +358,7 @@ const workspaceSections: Record<Exclude<SectionId, 'marketing'>, { eyebrow: stri
     description: 'Plan the company events, community appearances, sales activations, and promotional deadlines that support growth.',
     items: ['Upcoming activations', 'Event creative', 'Follow-up plans', 'Campaign deadlines']
   },
+  'monthly-expenses': { eyebrow: 'Owner', title: 'Monthly expenses', description: 'Your recurring bill inventory.', items: [] },
   momentum: { eyebrow: 'Owner', title: 'Momentum', description: 'Daily microsteps and victories.', items: [] },
   tasks: {
     eyebrow: 'Work management',
@@ -470,6 +474,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
   );
 
   const renderSection = () => {
+    if (activeSection === 'monthly-expenses') return canReviewPodcastSubmissions ? <MonthlyExpenses /> : null;
     if (activeSection === 'momentum') return canReviewPodcastSubmissions ? <MomentumEngine appearance={theme} /> : null;
     if (activeSection === 'email-leads') return <MarketingProspectWorkspace />;
     if (activeSection === 'marketing') return renderMarketing();
@@ -584,7 +589,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
             </CardHeader>
             <CardContent className="p-2">
               <div className="flex gap-2 overflow-x-auto pb-2 xl:block xl:space-y-1 xl:overflow-visible xl:pb-0">
-                {navigation.filter(item => item.id !== 'momentum' || canReviewPodcastSubmissions).map((item) => {
+                {navigation.filter(item => !['momentum','monthly-expenses'].includes(item.id) || canReviewPodcastSubmissions).map((item) => {
                   const Icon = item.icon;
                   const selected = activeSection === item.id;
                   return (

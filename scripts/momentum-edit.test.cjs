@@ -28,7 +28,7 @@ function harness(result, editing) {
       if(name === 'react/jsx-runtime') return {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fragment:'fragment'};
       if(name === 'react-router-dom') return {useSearchParams:()=>[new URLSearchParams(),()=>{}],Link:'a'};
       if(name === '@/lib/supabase') return {supabase:db};
-      if(name.endsWith('momentumModel') || name.endsWith('momentumGoalsModel')) return load(path.resolve(path.dirname(file),name+'.ts'));
+      if(name.endsWith('momentumModel') || name.endsWith('momentumGoalsModel') || name.endsWith('momentumWork')) return load(path.resolve(path.dirname(file),name+'.ts'));
       return new Proxy({}, {get:(_,key)=>key === '__esModule' ? true : String(key)});
     };
     vm.runInNewContext(output,{module:mod,exports:mod.exports,require:req,URLSearchParams,crypto:{randomUUID:()=> 'unique'},Date,Intl});
@@ -42,12 +42,13 @@ function harness(result, editing) {
   }
   return {form:find(tree),calls,states};
 }
-const input = {title:'  Relax Wax  ',details:'Door lettering',date:'',project:'Relax Wax',note:'Confirm contact',goal:'Improve storefront',band:'A',rank:'1',quadrant:'2'};
+const input = {workArea:'quotes',title:'  Relax Wax  ',details:'Door lettering',date:'',project:'Relax Wax',note:'Confirm contact',goal:'Improve storefront',band:'A',rank:'1',quadrant:'2'};
 test('new unscheduled work saves under the signed-in owner and appears in Backlog',async()=>{
   const h=harness({data:{id:'new',title:'Relax Wax'},error:null});
   assert.equal(await h.form.props.onSave(input),true);
   const payload=h.calls.find(c=>c[0]==='insert')[1];
   assert.equal(payload.title,'Relax Wax');
+  assert.equal(payload.momentum_work_area,'quotes');
   assert.equal(payload.momentum_priority_band,'A');
   assert.equal(payload.momentum_priority_rank,1);
   assert.equal(payload.momentum_quadrant,2);
