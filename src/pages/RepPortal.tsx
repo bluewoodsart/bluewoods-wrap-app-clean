@@ -1668,7 +1668,9 @@ const RepPortal = () => {
             return { id: quote.id, reference: quote.quote_id || quote.id, name: quote.customer_name,
               email: quote.customer_email, phone: quote.customer_phone,
               label: [vehicle, project].filter((value) => value && value !== '-').join(' · ') || getProductLabel(quote),
-              status: quote.status, followUp: followUp?.task_text || null, due: followUp?.due_date || null };
+              status: quote.status, followUp: followUp?.task_text || null, due: followUp?.due_date || null,
+              details: typeof quote.quote_summary?.notes === 'string' ? quote.quote_summary.notes : undefined,
+              ready: getJsonArray<StatusEvent>(quote.status_events).some(event => event.event_type === 'rep_ready_for_shop') };
           })} />
         </main>
       </div>

@@ -11,3 +11,8 @@ Adam signs in at /adam/login and lands on /rep. The reduced cockpit reuses the e
 
 ## Restore
 Revert the UI deployment to restore Adam’s prior home screen. The migration is additive; preserve any saved referral and estimate records rather than dropping data.
+
+## QR intake
+The static QR opens /adam/refer. The customer chooses wrap, banner, signage, or another project and supplies a contact method and explicit consent for job follow-up. This writes one normal BWB quote-request record, attributed to Adam. Retry protection and a bounded recent duplicate check do not transfer any existing customer record. Public form visits are anonymous aggregate session openings, not unique people or sales. Pilot leads are excluded from the automatic rep claim queue; owner reassignment is still explicit.
+
+Adam can use the normal contact methods, save internal notes, and mark an open job Ready for shop quote. That writes an internal timeline event, not a quote or an outbound message. Signed-in scope is enforced at the database; no customer payout or private-photo automation is included.

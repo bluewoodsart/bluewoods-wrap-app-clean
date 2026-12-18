@@ -12,6 +12,8 @@ export type RepMomentumJob = {
   status: string;
   followUp: string | null;
   due: string | null;
+  ready?: boolean;
+  details?: string;
 };
 
 type Economics = {
@@ -102,6 +104,9 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
   jobs: RepMomentumJob[]; loading: boolean; onRefresh: () => Promise<void>;
 }) {
   const [adding, setAdding] = useState(false);
+  const [qr, setQr] = useState<{visits:number;submissions:number;qr_ids:string[]} | null>(null);
+  const [qrOnly,setQrOnly] = useState(false);
+  const [qrError,setQrError] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -110,12 +115,21 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
   const [notes, setNotes] = useState<Array<{ id: string; note_text: string }>>([]);
   const submission = useRef<string | null>(null);
   const locked = useRef(false);
+  useEffect(() => {
+    let active = true;
+    void supabase.rpc('get_adam_referral_panel_v1').then(({data,error: failure}) => {
+      if (active) {setQrError(Boolean(failure)); if (!failure && data) setQr(data);}
+    });
+    return () => {active = false;};
+  }, [jobs.length]);
   const activeJob = jobs.find((job) => job.id === jobId);
-  const next = [...jobs].filter((job) => job.followUp && !closedStatuses.has(job.status))
+  const next = [...jobs].filter((job) => job.followUp && !job.ready && !closedStatuses.has(job.status))
     .sort((a,b) => (a.due || '9999').localeCompare(b.due || '9999'))[0];
+  const newQr = jobs.find((job)=>qr?.qr_ids.includes(job.id) && job.status==='new' && !job.ready);
   const waiting = jobs.filter((job) => waitingStatuses.has(job.status)).length;
   const groups = new Map<string, RepMomentumJob[]>();
   for (const job of jobs) {
+    if(qrOnly && !qr?.qr_ids.includes(job.id)) continue;
     const key = (job.email?.trim().toLowerCase() || job.phone?.replace(/\D/g, '') || job.id) + ':' + job.name.trim().toLowerCase();
     groups.set(key, [...(groups.get(key) || []), job]);
   }
@@ -175,12 +189,23 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
     } finally { setBusy(false); locked.current = false; }
   }
 
+  async function markReady() {
+    if (!activeJob || busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const {error:failure}=await supabase.rpc('mark_adam_lead_ready_v1',{p_quote_id:activeJob.id});
+      if(failure){setError('Could not mark this lead ready. Refresh and try again.');return;}
+      setNotice('Ready for shop quote. Nothing was sent to the customer.');
+      await onRefresh();
+    } finally { setBusy(false); }
+  }
+
   return <div className="space-y-4">
     <section className="rounded-2xl border border-slate-700 bg-slate-950 p-5 text-slate-50" aria-label="Rep Momentum">
       <p className="font-semibold text-cyan-300">Momentum</p>
       <h1 className="mt-1 text-2xl font-black">Yur Next Step</h1>
-      <p className="mt-2">{loading ? 'Checking your leads…' : next?.followUp || (jobs.length ? 'Review your assigned jobs.' : 'Add your first referral.')}</p>
-      {next && <Button className="mt-3" onClick={() => setJobId(next.id)}>Open {next.name}&apos;s job</Button>}
+      <p className="mt-2">{loading ? 'Checking your leads…' : next?.followUp || (newQr ? 'Follow up with ' + newQr.name + ' about the new QR request.' : '') || (jobs.length ? 'Review your assigned jobs.' : 'Add your first referral.')}</p>
+      {(next || newQr) && <Button className="mt-3" disabled={busy} onClick={() => setJobId((next || newQr)!.id)}>Open next job</Button>}
       <p className="mt-3 text-sm text-slate-300">{waiting} waiting on customer</p>
     </section>
     <section className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -188,6 +213,18 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
         <h2 className="text-xl font-bold">My Leads</h2>
         <Button onClick={() => { setAdding(!adding); setError(''); setNotice(''); }} disabled={busy}>{adding ? 'Close form' : 'Add a referral'}</Button>
       </div>
+      <details className="mt-3 rounded-xl border bg-slate-50 p-3">
+        <summary className="cursor-pointer font-semibold">My QR Leads</summary>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <a href="/adam-referral-qr.svg" download="slapwrapz-adam-qr.svg"><img width="128" height="128" src="/adam-referral-qr.svg" alt="Download Adam’s SlapWrapz referral QR code" /></a>
+          <div className="text-sm"><a className="underline" href="https://www.slapwrapz.com/adam/refer" target="_blank" rel="noreferrer">Open referral form</a>
+            <p className="mt-2">{qrError ? 'Counts are unavailable right now.' : qr ? qr.visits + ' QR page visits · ' + qr.submissions + ' submitted leads (30 days)' : 'Loading QR counts…'}</p>
+            <p className="text-slate-600">Page visits are anonymous and are not sales or unique people.</p>
+            <button type="button" className="mt-2 underline" onClick={()=>setQrOnly(!qrOnly)}>{qrOnly ? 'Show all leads' : 'Show only QR leads'}</button>
+          </div>
+        </div>
+      </details>
+      {qrOnly && !groups.size && <p className="mt-3 text-sm">No active submitted QR leads.</p>}
       {adding && <form onSubmit={addReferral} className="mt-4 grid gap-3 rounded border p-3 sm:grid-cols-2">
         {([['name','Customer name','text',120],['email','Customer email','email',254],['phone','Customer phone','tel',40],['job','One vehicle or job','text',200]] as const).map(([key,label,type,length]) =>
           <label key={key} className="grid gap-1 text-sm">{label}<input className="h-10 rounded border px-2" name={key} type={type} required={key === 'name' || key === 'job'} maxLength={length} /></label>)}
@@ -201,13 +238,20 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
       <div className="mt-3 grid gap-3 sm:grid-cols-2">{[...groups].map(([key, jobsForCustomer]) =>
         <article className="min-w-0 rounded-xl border p-3" key={key}><h3 className="break-words font-semibold">{jobsForCustomer[0].name}</h3>
           {jobsForCustomer.map((job) => <button type="button" disabled={busy} key={job.id} onClick={() => {setJobId(job.id);setNote('');setError('');}} aria-expanded={job.id === jobId} className="mt-2 block min-h-11 w-full break-words rounded border p-2 text-left text-sm hover:bg-slate-50">
-            <strong>{job.label}</strong><span className="block capitalize text-slate-700">{jobStatus(job.status)}</span>
+            <strong>{job.label}</strong><span className="block capitalize text-slate-700">{job.ready ? 'Waiting on shop quote' : jobStatus(job.status)}{qr?.qr_ids.includes(job.id) ? ' · QR lead' : ''}</span>
             {job.followUp && <span className="block text-slate-700">{job.followUp}</span>}
           </button>)}
         </article>)}</div>
       {activeJob && <div className="mt-4 space-y-3 rounded-xl border border-slate-300 p-3">
         <h3 className="font-semibold">{activeJob.name} · {activeJob.label}</h3>
         <p className="break-words text-xs text-slate-600">{activeJob.reference}</p>
+        {activeJob.details && <p className="whitespace-pre-wrap break-words text-sm">{activeJob.details}</p>}
+        <div className="flex flex-wrap gap-3 text-sm">
+          {activeJob.email && <a className="underline" href={'mailto:' + activeJob.email.replace(/[\r\n?&#]/g,'')}>Email customer</a>}
+          {activeJob.phone && <a className="underline" href={'tel:' + activeJob.phone.replace(/[^+0-9]/g,'')}>Call customer</a>}
+        </div>
+        {!activeJob.ready && ['new','partial_lead','contacted'].includes(activeJob.status) &&
+          <Button type="button" variant="outline" disabled={busy} onClick={()=>void markReady()}>Ready for shop quote</Button>}
         <RepJobEconomics key={activeJob.id} quoteId={activeJob.id} />
         <section aria-label="Notes for the shop">
           <h4 className="font-semibold">Notes for the shop</h4>
