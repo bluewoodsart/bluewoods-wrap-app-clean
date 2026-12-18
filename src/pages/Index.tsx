@@ -76,22 +76,22 @@ const Index: React.FC<IndexProps> = () => {
         </div>
       </header>
       <main>
-        <section aria-labelledby="home-heading" className="border-b border-slate-200 bg-slate-50 px-4 py-7 md:px-8 lg:py-9">
+        <section aria-labelledby="home-heading" className="border-b border-slate-800 bg-slate-950 bg-cover bg-center px-4 py-7 md:px-8 lg:py-12" style={{ backgroundImage: "linear-gradient(90deg, rgba(2,6,23,0.82), rgba(2,6,23,0.32)), url('/slapwrapz/vehicle-wraps-hero-no-qr.png')" }}>
           <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-start lg:gap-12">
-            <div className="order-2 lg:order-1"><p className="text-xs font-bold uppercase tracking-widest text-cyan-800">Fayetteville, Georgia · Wraps, signs & printing</p>
+            <div className="order-2 text-white lg:order-1"><p className="text-xs font-bold uppercase tracking-widest text-cyan-200">Fayetteville, Georgia · Wraps, signs & printing</p>
               <h1 id="home-heading" className="mt-3 max-w-xl text-3xl font-black leading-tight tracking-tight sm:text-4xl xl:text-5xl">Big ideas.<br />Standout graphics.</h1>
-              <p className="mt-3 max-w-xl text-base leading-7 text-slate-600">Vehicle wraps, banners, signs, and custom printing. Tell us what you have in mind. We’ll help with the details.</p>
-              <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <p className="mt-3 max-w-xl text-base leading-7 text-slate-100">Vehicle wraps, banners, signs, and custom printing. Tell us what you have in mind. We’ll help with the details.</p>
+              <div className="mt-5 overflow-hidden rounded-2xl border border-white/30 bg-slate-950/60 backdrop-blur-sm">
                 {homepageVideoUrl ? (
                   <video className="aspect-video w-full bg-slate-100 object-contain" controls playsInline preload="metadata" aria-label="SlapWrapz featured video">
                     <source src={homepageVideoUrl} />
                     Your browser does not support video. <a href={homepageVideoUrl}>Open the video</a>.
                   </video>
                 ) : (
-                  <div className="flex aspect-video flex-col items-center justify-center gap-3 bg-cyan-50 px-6 text-center">
-                    <Video aria-hidden="true" className="h-9 w-9 text-cyan-800" />
+                  <div className="flex aspect-video flex-col items-center justify-center gap-3 px-6 text-center">
+                    <Video aria-hidden="true" className="h-9 w-9 text-cyan-200" />
                     <p className="text-lg font-bold">A closer look at SlapWrapz</p>
-                    <p className="text-sm text-slate-600">Our next featured video is coming soon.</p>
+                    <p className="text-sm text-slate-200">Our next featured video is coming soon.</p>
                   </div>
                 )}
               </div>
