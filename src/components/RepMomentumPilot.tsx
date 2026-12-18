@@ -104,6 +104,7 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
   jobs: RepMomentumJob[]; loading: boolean; onRefresh: () => Promise<void>;
 }) {
   const [adding, setAdding] = useState(false);
+  const [momentumOpen, setMomentumOpen] = useState(false);
   const [qr, setQr] = useState<{visits:number;submissions:number;qr_ids:string[]} | null>(null);
   const [qrOnly,setQrOnly] = useState(false);
   const [qrError,setQrError] = useState(false);
@@ -126,7 +127,27 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
   const next = [...jobs].filter((job) => job.followUp && !job.ready && !closedStatuses.has(job.status))
     .sort((a,b) => (a.due || '9999').localeCompare(b.due || '9999'))[0];
   const newQr = jobs.find((job)=>qr?.qr_ids.includes(job.id) && job.status==='new' && !job.ready);
-  const waiting = jobs.filter((job) => waitingStatuses.has(job.status)).length;
+  const openJobs = jobs.filter(job => !closedStatuses.has(job.status));
+  const waitingOnCustomer = openJobs.filter(job => !job.ready && waitingStatuses.has(job.status));
+  const waitingOnShop = openJobs.filter(job => job.ready && ['new','partial_lead','contacted'].includes(job.status));
+  const actionJobs = openJobs.filter(job => !waitingOnShop.includes(job) && (job.followUp || !waitingOnCustomer.includes(job)))
+    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  const waiting = waitingOnCustomer.length;
+  function goTo(id:string) {
+    window.requestAnimationFrame(() => {
+      const element = document.getElementById(id);
+      element?.focus({ preventScroll:true });
+      element?.scrollIntoView({ block:'start' });
+    });
+  }
+  function openJob(id:string) {
+    setJobId(id);setQrOnly(false);setNote('');setError('');
+    goTo('rep-job-details');
+  }
+  function openIntake() {
+    setAdding(true);setError('');setNotice('');
+    goTo('rep-referral-form');
+  }
   const groups = new Map<string, RepMomentumJob[]>();
   for (const job of jobs) {
     if(qrOnly && !qr?.qr_ids.includes(job.id)) continue;
@@ -202,11 +223,44 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
 
   return <div className="space-y-4">
     <section className="rounded-2xl border border-slate-700 bg-slate-950 p-5 text-slate-50" aria-label="Rep Momentum">
-      <p className="font-semibold text-cyan-300">Momentum</p>
+      <button type="button" aria-expanded={momentumOpen} aria-controls="rep-momentum-work" className="flex min-h-11 w-full items-center justify-between gap-3 rounded border border-slate-600 px-3 text-left font-semibold text-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300" onClick={()=>setMomentumOpen(!momentumOpen)}>
+        <span>Momentum</span><span className="text-sm text-slate-200">{momentumOpen ? 'Close work view' : 'Open work view'}</span>
+      </button>
       <h1 className="mt-1 text-2xl font-black">Yur Next Step</h1>
       <p className="mt-2">{loading ? 'Checking your leads…' : next?.followUp || (newQr ? 'Follow up with ' + newQr.name + ' about the new QR request.' : '') || (jobs.length ? 'Review your assigned jobs.' : 'Add your first referral.')}</p>
-      {(next || newQr) && <Button className="mt-3" disabled={busy} onClick={() => setJobId((next || newQr)!.id)}>Open next job</Button>}
+      {(next || newQr) && <Button className="mt-3" disabled={busy} onClick={() => openJob((next || newQr)!.id)}>Open next job</Button>}
       <p className="mt-3 text-sm text-slate-300">{waiting} waiting on customer</p>
+    </section>
+
+    <section id="rep-momentum-work" hidden={!momentumOpen} className="rounded-2xl border border-slate-200 bg-white p-4" aria-label="Momentum work view">
+      {momentumOpen&&<>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">Momentum work view</h2>
+        <Button type="button" variant="outline" disabled={busy||loading} onClick={()=>void onRefresh()}>Refresh work</Button>
+      </div>
+      <section className="mt-4" aria-label="Next steps">
+        <h3 className="font-semibold">Next steps</h3>
+        {loading ? <p className="mt-2 text-sm text-slate-600">Checking assigned work…</p> :
+          actionJobs.length ? <ul className="mt-2 space-y-2">{actionJobs.map(job=><li key={job.id}>
+            <button type="button" disabled={busy} onClick={()=>openJob(job.id)} className="block min-h-11 w-full break-words rounded-lg border p-3 text-left hover:bg-slate-50">
+              <strong>{job.name} · {job.label}</strong>
+              <span className="block text-sm text-slate-700">{job.followUp||'Review the job and update the shop.'}{job.due?' · Due '+job.due:''}</span>
+            </button>
+          </li>)}</ul> : <>
+            <p className="mt-2 text-sm text-slate-600">No open next steps right now.</p>
+            {!openJobs.length&&<Button type="button" className="mt-3" disabled={busy} onClick={openIntake}>Add a referral</Button>}
+          </>}
+      </section>
+      <section className="mt-4" aria-label="Waiting">
+        <h3 className="font-semibold">Waiting</h3>
+        {!waitingOnCustomer.length&&!waitingOnShop.length ? <p className="mt-2 text-sm text-slate-600">Nothing is waiting on a customer or the shop.</p> :
+          <ul className="mt-2 space-y-2">{[...waitingOnCustomer.map(job=>({job,label:'Waiting on customer'})),...waitingOnShop.map(job=>({job,label:'Waiting on shop quote'}))].map(({job,label})=><li key={job.id}>
+            <button type="button" disabled={busy} onClick={()=>openJob(job.id)} className="block min-h-11 w-full break-words rounded-lg border p-3 text-left hover:bg-slate-50">
+              <strong>{job.name} · {job.label}</strong><span className="block text-sm text-slate-700">{label}</span>
+            </button>
+          </li>)}</ul>}
+      </section>
+      </>}
     </section>
     <section className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -225,7 +279,7 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
         </div>
       </details>
       {qrOnly && !groups.size && <p className="mt-3 text-sm">No active submitted QR leads.</p>}
-      {adding && <form onSubmit={addReferral} className="mt-4 grid gap-3 rounded border p-3 sm:grid-cols-2">
+      {adding && <form id="rep-referral-form" tabIndex={-1} onSubmit={addReferral} className="mt-4 grid gap-3 rounded border p-3 sm:grid-cols-2">
         {([['name','Customer name','text',120],['email','Customer email','email',254],['phone','Customer phone','tel',40],['job','One vehicle or job','text',200]] as const).map(([key,label,type,length]) =>
           <label key={key} className="grid gap-1 text-sm">{label}<input className="h-10 rounded border px-2" name={key} type={type} required={key === 'name' || key === 'job'} maxLength={length} /></label>)}
         <p className="sm:col-span-2 text-sm text-slate-600">Enter at least one contact method. Enter each vehicle separately.</p>
@@ -237,12 +291,12 @@ export default function RepMomentumPilot({ jobs, loading, onRefresh }: {
       {!jobs.length && !loading && <p className="mt-3 text-sm text-slate-600">No assigned jobs yet. Add a referral or ask the shop to link an existing job.</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">{[...groups].map(([key, jobsForCustomer]) =>
         <article className="min-w-0 rounded-xl border p-3" key={key}><h3 className="break-words font-semibold">{jobsForCustomer[0].name}</h3>
-          {jobsForCustomer.map((job) => <button type="button" disabled={busy} key={job.id} onClick={() => {setJobId(job.id);setNote('');setError('');}} aria-expanded={job.id === jobId} className="mt-2 block min-h-11 w-full break-words rounded border p-2 text-left text-sm hover:bg-slate-50">
+          {jobsForCustomer.map((job) => <button type="button" disabled={busy} key={job.id} onClick={() => openJob(job.id)} aria-expanded={job.id === jobId} className="mt-2 block min-h-11 w-full break-words rounded border p-2 text-left text-sm hover:bg-slate-50">
             <strong>{job.label}</strong><span className="block capitalize text-slate-700">{job.ready ? 'Waiting on shop quote' : jobStatus(job.status)}{qr?.qr_ids.includes(job.id) ? ' · QR lead' : ''}</span>
             {job.followUp && <span className="block text-slate-700">{job.followUp}</span>}
           </button>)}
         </article>)}</div>
-      {activeJob && <div className="mt-4 space-y-3 rounded-xl border border-slate-300 p-3">
+      {activeJob && <div id="rep-job-details" tabIndex={-1} className="mt-4 space-y-3 rounded-xl border border-slate-300 p-3">
         <h3 className="font-semibold">{activeJob.name} · {activeJob.label}</h3>
         <p className="break-words text-xs text-slate-600">{activeJob.reference}</p>
         {activeJob.details && <p className="whitespace-pre-wrap break-words text-sm">{activeJob.details}</p>}

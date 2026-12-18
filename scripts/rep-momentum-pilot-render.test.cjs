@@ -42,3 +42,10 @@ test('the earliest open due action wins and closed tasks are ignored', () => {
     {...base,id:'q3',followUp:'Get the measurements',due:'2030-01-02'}]);
   assert.match(html, /<p class="mt-2">Get the measurements<\/p>/);
 });
+
+test('Momentum exposes an accessible collapsed work view', () => {
+  const html = render([]);
+  assert.match(html, /aria-expanded="false" aria-controls="rep-momentum-work"/);
+  assert.match(html, /Open work view/);
+  assert.match(html, /id="rep-momentum-work" hidden=""/);
+});
