@@ -1,14 +1,15 @@
+import { workAreas, type WorkArea } from './momentumWork';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { validDay, quadrantLabels, type Entry } from './momentumModel';
 
-export type TaskInput = { title: string; details: string; date: string; project: string; note: string; goal: string; band: '' | 'A' | 'B' | 'C'; rank: string; quadrant: string };
+export type TaskInput = { workArea: '' | WorkArea; title: string; details: string; date: string; project: string; note: string; goal: string; band: '' | 'A' | 'B' | 'C'; rank: string; quadrant: string };
 export default function MomentumTaskForm({ row, today, busy, onSave, onCancel }: {
   row?: Entry; today: string; busy: boolean;
   onSave: (input: TaskInput) => Promise<boolean>; onCancel?: () => void;
 }) {
-  const empty = {title:'', details:'', date:today, project:'', note:'', goal:'', band:'' as const, rank:'1', quadrant:''};
-  const [input, setInput] = useState<TaskInput>({ title: row?.title ?? '', details: row?.details ?? '', date: row?.due_date ?? (row ? '' : today), project: row?.momentum_project ?? '', note: row?.momentum_note ?? '', goal:row?.momentum_goal ?? '', band:row?.momentum_priority_band ?? '', rank:String(row?.momentum_priority_rank ?? 1), quadrant:String(row?.momentum_quadrant ?? '') });
+  const empty = {workArea: '' as const, title:'', details:'', date:today, project:'', note:'', goal:'', band:'' as const, rank:'1', quadrant:''};
+  const [input, setInput] = useState<TaskInput>({ workArea: (row?.momentum_work_area ?? '') as TaskInput['workArea'], title: row?.title ?? '', details: row?.details ?? '', date: row?.due_date ?? (row ? '' : today), project: row?.momentum_project ?? '', note: row?.momentum_note ?? '', goal:row?.momentum_goal ?? '', band:row?.momentum_priority_band ?? '', rank:String(row?.momentum_priority_rank ?? 1), quadrant:String(row?.momentum_quadrant ?? '') });
   const [error, setError] = useState('');
   const field = 'bwb-field w-full rounded-md border p-2 text-sm';
   return <form aria-label={row ? 'Edit Momentum task' : 'Add Momentum task'} className="bwb-panel space-y-3 rounded-xl border p-4" onSubmit={async e => {
@@ -34,6 +35,8 @@ export default function MomentumTaskForm({ row, today, busy, onSave, onCancel }:
         <label className="block text-sm">Project or customer<input className={field} maxLength={240} value={input.project} onChange={e => setInput({...input,project:e.target.value})}/></label>
       </div>
       <p className="bwb-muted text-sm">Leave the date blank to keep this in Backlog.</p>
+      <label className="block text-sm">Where does this work happen?<select className={field} value={input.workArea} onChange={e=>setInput({...input,workArea:e.target.value as TaskInput['workArea']})}><option value="">Not linked yet</option>{Object.entries(workAreas).map(([key,area])=><option key={key} value={key}>{area.label}</option>)}</select></label>
+      <p className="bwb-muted text-sm">Choose the workspace to open from this task. Enter the actual work in that workspace.</p>
       <label className="block text-sm">Progress note<textarea className={field} rows={2} maxLength={2000} value={input.note} onChange={e => setInput({...input,note:e.target.value})}/></label>
       {error && <p role="alert">{error}</p>}
       <div className="flex gap-2"><Button type="submit">{busy ? 'Saving…' : row ? 'Save changes' : 'Add to Momentum'}</Button>{onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}</div>

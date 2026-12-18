@@ -1,3 +1,4 @@
+import MomentumWorkContext from '@/components/admin/MomentumWorkContext';
 import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
@@ -36,7 +37,7 @@ interface AdminUser {
 }
 
 const blueWoodsMarketingSections: BlueWoodsMarketingSectionId[] = [
-  'momentum', 'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts',
+  'monthly-expenses', 'momentum', 'overview', 'master-front-end', 'partners', 'brands', 'website-seo', 'social-media', 'podcasts',
   'content-calendar', 'marketing', 'lead-campaigns', 'email-leads', 'content', 'partnerships', 'events', 'tasks', 'files', 'settings'
 ];
 
@@ -439,6 +440,7 @@ const Admin = () => {
             </button>
           </div>
 
+          {routeParams.get('momentumTask') && !(activeTab==='owner-marketing' && activeMarketingSection==='momentum') && <MomentumWorkContext taskId={routeParams.get('momentumTask')!}/>}
           {adminUser.role === 'owner_admin' && <TabsContent value="projects" className="mt-0">
             {selectedProject === 'genx-yurstory' ? <div className="space-y-4">
               <Button asChild variant="outline"><Link to="/admin?tab=projects">Back to My Projects</Link></Button>

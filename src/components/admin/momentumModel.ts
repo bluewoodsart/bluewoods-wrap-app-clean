@@ -12,6 +12,7 @@ export function shiftDay(day: string, amount: number) {
 export const labels = { open: 'Open', completed: 'Completed', already_completed: 'Already completed', not_needed: 'Not needed', deferred: 'Deferred', blocked: 'Blocked', split: 'Split into smaller steps' } as const;
 export type State = keyof typeof labels;
 export type Entry = {
+  momentum_work_area?: string | null;
   momentum_priority_band?: 'A' | 'B' | 'C' | null; momentum_priority_rank?: number | null;
   momentum_quadrant?: 1 | 2 | 3 | 4 | null;
   id: string; title: string; category: string; details: string | null; due_date: string | null; completed_at: string | null;
