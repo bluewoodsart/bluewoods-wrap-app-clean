@@ -269,13 +269,13 @@ const Admin = () => {
     return <Navigate to="/rep" replace />;
   }
 
+  const canViewPricingSandbox = adminUser.role === 'owner_admin' || adminUser.role === 'staff';
+  const routeParams = new URLSearchParams(location.search);
+  const requestedTab = routeParams.get('tab');
   if (requestedTab === 'introduction' && adminUser.role === 'owner_admin') {
     return <WorkspaceIntroductionPreview />;
   }
 
-  const canViewPricingSandbox = adminUser.role === 'owner_admin' || adminUser.role === 'staff';
-  const routeParams = new URLSearchParams(location.search);
-  const requestedTab = routeParams.get('tab');
   const requestedMarketingSection = routeParams.get('section');
   const selectedClientWorkspace = routeParams.get('client');
   const selectedProject = routeParams.get('project');
