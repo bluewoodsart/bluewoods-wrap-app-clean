@@ -31,6 +31,7 @@ import { QuoteInvoiceBuilder } from '@/components/QuoteInvoiceBuilder';
 import WesleyWingsProofGallery from '@/components/WesleyWingsProofGallery';
 import { CustomerContactEditor, type SavedCustomerContact } from '@/components/admin/CustomerContactEditor';
 import { encodeUpsellImageIdea, formatUpsellIdeaForEmail, parseUpsellImageIdea, type UpsellImageIdea } from '@/lib/officeDialogue';
+import { buildQuoteUploadsZip, getQuoteUploadsZipName } from '@/lib/quoteUploadZip';
 import { runMobileTouchAction } from '@/lib/mobileTouch';
 import { formatWebsiteHeroReferences, WEBSITE_HERO_REFERENCE_RULE } from '@/lib/websiteHeroReference';
 import {
@@ -831,6 +832,62 @@ const downloadFile = async (file: UploadedFileSummary) => {
   link.click();
   link.remove();
   URL.revokeObjectURL(objectUrl);
+};
+
+const DownloadQuoteUploads = ({ quoteId, files }: { quoteId: string; files: UploadedFileSummary[] }) => {
+  const activeDownload = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [message, setMessage] = useState('');
+  const downloadable = files.flatMap((file) => file.url ? [{ url: file.url, name: getFileName(file) }] : []);
+  const missing = files.length - downloadable.length;
+
+  useEffect(() => () => activeDownload.current?.abort(), []);
+
+  const downloadAll = async () => {
+    if (activeDownload.current || !downloadable.length) return;
+    const controller = new AbortController();
+    activeDownload.current = controller;
+    const total = downloadable.length;
+    setMessage('');
+    setProgress({ done: 0, total });
+    try {
+      const archive = await buildQuoteUploadsZip(downloadable, (done) => {
+        setProgress({ done, total });
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      const objectUrl = URL.createObjectURL(archive);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = getQuoteUploadsZipName(quoteId);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Leave the URL alive long enough for Safari to start the download.
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      setMessage(`ZIP download started (${total} ${total === 1 ? 'file' : 'files'}).`);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setMessage(error instanceof Error ? error.message : 'ZIP download failed. Try again.');
+      }
+    } finally {
+      activeDownload.current = null;
+      if (!controller.signal.aborted) setProgress(null);
+    }
+  };
+
+  if (!files.length && !progress && !message) return null;
+
+  return (
+    <div className="mb-3 space-y-1">
+      <Button type="button" size="sm" variant="outline" onClick={downloadAll} disabled={!!progress || !downloadable.length}>
+        <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+        {progress ? `Preparing ZIP (${progress.done}/${progress.total})…` : `Download all (${downloadable.length}) as ZIP`}
+      </Button>
+      <p role="status" className="text-xs text-slate-700">
+        {[message, missing > 0 ? `${missing} ${missing === 1 ? 'upload has' : 'uploads have'} no saved download link.` : ''].filter(Boolean).join(' ')}
+      </p>
+    </div>
+  );
 };
 
 const FileList = ({ files, emptyMessage = 'None uploaded.' }: { files: UploadedFileSummary[]; emptyMessage?: string }) => {
@@ -4802,6 +4859,7 @@ const AdminStatus = ({ enableBulkActions = false, currentAdminRole, currentAdmin
                   </div>
                   <div>
                     <h3 className="mb-3 text-sm font-semibold text-slate-950">All uploaded files</h3>
+                    <DownloadQuoteUploads key={activeQuote.id} quoteId={activeQuote.quote_id || activeQuote.id} files={uploadedFiles} />
                     <p role="status" className="mb-3 text-xs text-slate-500">{fileSyncError || 'Saved uploads refresh automatically every 15 seconds and when you return to this window.'}</p>
                     {uploadedFiles.length > 20 && (
                       <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">

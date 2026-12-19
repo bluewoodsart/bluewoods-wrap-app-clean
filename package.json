@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "postbuild": "node scripts/prerender-homepage.mjs && node --test scripts/homepage-seo.test.mjs",
-    "prebuild": "node --test scripts/office-image-delete-render.test.cjs scripts/rep-momentum-pilot-render.test.cjs"
+    "prebuild": "node --test scripts/office-image-delete-render.test.cjs scripts/rep-momentum-pilot-render.test.cjs scripts/quote-upload-zip.test.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -51,6 +51,7 @@
     "embla-carousel-react": "^8.3.0",
     "highlight.js": "^11.9.0",
     "input-otp": "^1.2.4",
+    "jszip": "3.10.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.462.0",
     "marked": "^12.0.1",
