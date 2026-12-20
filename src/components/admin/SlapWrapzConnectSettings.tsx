@@ -78,7 +78,7 @@ export function SlapWrapzConnectSettings() {
       <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-800">Services</p><h3 id="connect-settings-heading" className="mt-1 text-xl font-black">SlapWrapz Connect</h3></div>
       <a href="/connect" target="_blank" rel="noreferrer" className="text-sm font-bold text-cyan-800 underline underline-offset-4">Open public page</a>
     </div>
-    <p className="text-sm text-slate-600">Only enabled links are visible to visitors. Saving publishes changes to the page and contact card. Use a public business number and confirm each destination before enabling it.</p>
+    <p className="text-sm text-slate-600">Only enabled links are visible to visitors. Instagram is a nonclickable “Coming soon” label, not a link. Saving publishes changes to the page and contact card. Use a public business number and confirm each destination before enabling it.</p>
     <form onSubmit={save}>
       <fieldset disabled={!ready || saving} className="space-y-4">
         <div>

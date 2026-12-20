@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ContactRound, MessageCircle, Phone, ReceiptText } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { approvedShopContact, buildConnectVCard, connectChannels, displayConnectPhone, readConnectSettings } from '@/lib/slapWrapzConnect';
+import { approvedShopContact, buildConnectVCard, connectChannels, connectPublicRows, displayConnectPhone, readConnectSettings } from '@/lib/slapWrapzConnect';
 
 const action = 'flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300';
 
@@ -17,7 +17,7 @@ export default function SlapWrapzConnect() {
     });
     return () => { active = false; };
   }, []);
-  const links = card.links.filter(link => link.enabled);
+  const links = connectPublicRows(card.links);
   const contactHref = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(buildConnectVCard(card.phone));
 
   return <main className="min-h-screen bg-[#080f20] px-4 pb-10 pt-6 text-slate-100 sm:px-6 sm:pt-10">
@@ -37,16 +37,20 @@ export default function SlapWrapzConnect() {
           </div>
         </div>
       </div>
-      {!!links.length && <nav aria-label="SlapWrapz channels" className="mt-6 space-y-2.5">
+      <nav aria-label="SlapWrapz channels" className="mt-6 space-y-2.5">
         <h2 className="text-xs font-bold uppercase tracking-widest text-slate-300">Find us online</h2>
         {links.map(link => {
+          if (link.id === 'instagram-placeholder') return <div key={link.id} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[#26364c] bg-[#131f33] px-4 py-2.5">
+            <span className="font-bold text-slate-200">Instagram</span>
+            <span className="rounded-full bg-[#14273c] px-3 py-1 text-xs font-semibold text-slate-300">Coming soon</span>
+          </div>;
           const channel = connectChannels.find(item => item.id === link.id)!;
           return <a key={link.id} href={link.url} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[#26364c] bg-[#131f33] px-4 py-2.5 hover:border-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">
             <span><span className="block font-bold text-cyan-100">{channel.label}</span><span className="block text-sm text-slate-300">{channel.detail}</span></span>
             <ArrowUpRight aria-hidden className="shrink-0 text-cyan-200" size={18} />
           </a>;
         })}
-      </nav>}
+      </nav>
     </div>
   </main>;
 }

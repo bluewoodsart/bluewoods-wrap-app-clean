@@ -7,7 +7,7 @@ const { outputText } = ts.transpileModule(fs.readFileSync('src/lib/slapWrapzConn
 });
 const lib = { exports: {} };
 new Function('module', 'exports', outputText)(lib, lib.exports);
-const { normalizeConnectUrl, normalizeConnectPhone, buildConnectVCard, readConnectSettings, connectEditorLinks } = lib.exports;
+const { normalizeConnectUrl, normalizeConnectPhone, buildConnectVCard, readConnectSettings, connectEditorLinks, connectPublicRows } = lib.exports;
 
 test('public telephone is normalized for device links and vCard', () => {
   assert.equal(normalizeConnectPhone('(770) 669-0861'), '+17706690861');
@@ -36,7 +36,7 @@ test('owner link order survives reads, malformed entries are ignored, and blank 
   ];
   const out = readConnectSettings({ phone: '7706690861', sms_enabled: true, links });
   assert.deepEqual(out.links, links.slice(0, 2));
-  assert.deepEqual(connectEditorLinks(out.links).map(row => row.id), ['youtube','tiktok','whatsapp','facebook']);
+  assert.deepEqual(connectEditorLinks(out.links).map(row => row.id), ['youtube','tiktok','facebook','pressplay-tiktok','whatsapp']);
   assert.equal(out.sms_enabled, true);
 });
 
@@ -47,4 +47,24 @@ test('migration gives anonymous visitors projection access only and filters disa
   assert.match(sql, /with check \(\(select bwb_private\.is_podcast_owner\(\)\)\)/i);
   assert.match(sql, /where l\.value->'enabled' = 'true'::jsonb/i);
   assert.doesNotMatch(sql, /grant select[^;]* to anon/i);
+});
+
+
+test('the two TikToks stay distinct; Instagram is not a clickable destination', () => {
+  const rows = readConnectSettings({
+    phone: '+17706690861',
+    links: [
+      { id: 'tiktok', enabled: true, url: 'https://www.tiktok.com/@bluewoodsart' },
+      { id: 'facebook', enabled: true, url: 'https://www.facebook.com/bluewoodsbrands/' },
+      { id: 'pressplay-tiktok', enabled: true, url: 'https://www.tiktok.com/@pressplayadvertising' },
+      { id: 'instagram', enabled: true, url: 'https://www.instagram.com/should-not-link' },
+      { id: 'whatsapp', enabled: true, url: 'https://wa.me/17706690861' },
+    ],
+  }).links;
+  const publicRows = connectPublicRows(rows);
+  assert.deepEqual(publicRows.map(row => row.id), ['tiktok','facebook','pressplay-tiktok','instagram-placeholder','whatsapp']);
+  assert.equal(publicRows[2].url, 'https://www.tiktok.com/@pressplayadvertising');
+  assert.deepEqual(publicRows[3], { id: 'instagram-placeholder' });
+  assert.equal(normalizeConnectUrl('pressplay-tiktok', 'https://tiktok.com.evil.example/@pressplayadvertising'), null);
+  assert.deepEqual(connectPublicRows([]), [{ id: 'instagram-placeholder' }]);
 });
