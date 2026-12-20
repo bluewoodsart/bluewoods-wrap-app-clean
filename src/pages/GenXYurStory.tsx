@@ -11,7 +11,7 @@ export default function GenXYurStory() {
   const [storyTitle, setStoryTitle] = useState("");
   const [story, setStory] = useState("");
   const [permission, setPermission] = useState(false);
-  const [newsletter, setNewsletter] = useState(true);
+  const [newsletter, setNewsletter] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<Status>("idle");
   const [submitError, setSubmitError] = useState("");
   const [fanEmail, setFanEmail] = useState("");
@@ -169,8 +169,8 @@ export default function GenXYurStory() {
             </div>
           </div>
           <div className="rounded-xl border border-white/15 bg-[#19151a] p-6 shadow-xl sm:p-9">
-            <h3 className="text-2xl font-black uppercase italic">Pitch us your story</h3>
-            <p className="mt-2 text-sm text-white/55">We only need a short introduction to start. Nothing goes public automatically.</p>
+            <h3 className="text-2xl font-black uppercase italic">Tell my Gen X story</h3>
+            <p className="mt-2 text-sm text-white/55">Start with a short introduction. Gen X storytellers were born between 1965 and 1980. Video submission and email verification are planned for the next stage. Nothing goes public automatically.</p>
             {submitStatus === "success" ? <div role="status" className="mt-7 rounded-md border border-emerald-600/50 bg-emerald-900/20 p-5 text-emerald-200">Story received. If selected, we'll contact you by email.</div> : null}
             <form onSubmit={submitStory} className="mt-7 grid gap-5">
               <div className="grid gap-5 sm:grid-cols-2">
@@ -182,7 +182,7 @@ export default function GenXYurStory() {
               <label className="flex items-start gap-3 text-sm text-white/70"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} required className="mt-1 accent-[#ed3832]" /><span>I agree to be contacted about my submission. I understand my story may be reviewed by the show team, and will not be published without separate approval.</span></label>
               <label className="flex items-start gap-3 text-sm text-white/70"><input type="checkbox" checked={newsletter} onChange={e=>setNewsletter(e.target.checked)} className="mt-1 accent-[#ed3832]" /><span>Email me episode updates, featured stories and voting announcements. I can unsubscribe.</span></label>
               {submitStatus === "error" && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
-              <button disabled={submitStatus === "saving" || !permission} type="submit" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ed3832] px-6 py-4 font-black uppercase tracking-wide text-white transition enabled:hover:bg-[#ff554f] disabled:cursor-not-allowed disabled:opacity-50">{submitStatus === "saving" ? "Sending..." : "Send my story"}<Send size={18}/></button>
+              <button disabled={submitStatus === "saving" || !permission} type="submit" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ed3832] px-6 py-4 font-black uppercase tracking-wide text-white transition enabled:hover:bg-[#ff554f] disabled:cursor-not-allowed disabled:opacity-50">{submitStatus === "saving" ? "Sending..." : "Send my story introduction"}<Send size={18}/></button>
               <p className="text-xs text-white/40">Do not include sensitive information about other people without their permission.</p>
             </form>
           </div>
@@ -191,20 +191,20 @@ export default function GenXYurStory() {
         <section id="vote" className="border-y border-white/10 bg-[#21151b]">
           <div className="mx-auto grid max-w-7xl gap-9 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1fr] lg:items-center lg:py-20">
             <div><p className="mb-3 text-sm font-black uppercase tracking-[.25em] text-[#ff8a83]">02 / The community decides</p><h2 className="text-5xl font-black uppercase italic leading-none tracking-tight sm:text-6xl">WHO WINS<br /><span className="text-[#ed3832]">THIS WEEK?</span></h2><p className="mt-5 max-w-lg text-lg text-white/70">Each week, we'll share a shortlist of approved stories. The community votes for the one they most want to hear on the show.</p></div>
-            <div className="rounded-xl border border-[#f08e6e]/30 bg-[#110e13] p-9 text-center"><Trophy className="mx-auto mb-5 text-[#ff9a54]" size={48}/><h3 className="text-3xl font-black uppercase italic">First vote coming soon</h3><p className="mx-auto mt-3 max-w-sm text-white/60">We haven't opened voting yet. Join the email list below to know when the first stories are ready.</p><a href="#join" className="mt-6 inline-flex items-center gap-2 border-b border-[#ff8a83] pb-1 font-black uppercase text-[#ff8a83]">Get the announcement <ArrowRight size={17}/></a></div>
+            <div className="rounded-xl border border-[#f08e6e]/30 bg-[#110e13] p-9 text-center"><Trophy className="mx-auto mb-5 text-[#ff9a54]" size={48}/><h3 className="text-3xl font-black uppercase italic">First vote coming soon</h3><p className="mx-auto mt-3 max-w-sm text-white/60">We haven't opened voting yet. Join the email list below to know when the first stories are ready.</p><a href="#join" className="mt-6 inline-flex items-center gap-2 border-b border-[#ff8a83] pb-1 font-black uppercase text-[#ff8a83]">Register to vote <ArrowRight size={17}/></a></div>
           </div>
         </section>
 
         <section id="join" className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
           <Mail className="mx-auto mb-5 text-[#ed3832]" size={36}/><h2 className="text-4xl font-black uppercase italic tracking-tight sm:text-5xl">DON'T MISS A STORY.</h2><p className="mx-auto mt-4 max-w-xl text-white/65">Get the new episodes, weekly finalists and voting announcements. No noise, just Gen X stories worth hearing.</p>
           <form onSubmit={joinList} className="mx-auto mt-8 flex max-w-xl flex-col gap-3 sm:flex-row">
-            <label htmlFor="genx-email" className="sr-only">Email address</label><input id="genx-email" required type="email" maxLength={254} value={fanEmail} onChange={e=>setFanEmail(e.target.value)} placeholder="Your email address" className="min-w-0 flex-1 rounded-md border border-white/25 bg-[#211b22] p-4 text-white outline-none focus:border-[#ed3832]"/><button disabled={fanStatus === "saving"} className="rounded-md bg-[#ed3832] px-8 py-4 font-black uppercase text-white hover:bg-[#ff554f] disabled:opacity-50">{fanStatus==="saving" ? "Joining..." : "Join the list"}</button>
+            <label htmlFor="genx-email" className="sr-only">Email address</label><input id="genx-email" required type="email" maxLength={254} value={fanEmail} onChange={e=>setFanEmail(e.target.value)} placeholder="Your email address" className="min-w-0 flex-1 rounded-md border border-white/25 bg-[#211b22] p-4 text-white outline-none focus:border-[#ed3832]"/><button disabled={fanStatus === "saving"} className="rounded-md bg-[#ed3832] px-8 py-4 font-black uppercase text-white hover:bg-[#ff554f] disabled:opacity-50">{fanStatus==="saving" ? "Joining..." : "Register to vote"}</button>
           </form>
           {fanStatus==="success" && <p role="status" className="mt-4 text-emerald-300">You're on the list.</p>}
           {fanStatus==="error" && <p role="alert" className="mt-4 text-red-300">{fanError}</p>}
           <p className="mt-4 text-xs text-white/40">By joining, you agree to receive GenX YurStory updates. Unsubscribe anytime.</p>
         </section>
-        <footer className="border-t border-white/10 px-5 py-8 text-center text-xs uppercase tracking-widest text-white/40">© {new Date().getFullYear()} GenX YurStory · Built on the Blue Woods Brands platform</footer>
+        <section id="submission-terms" className="mx-auto max-w-4xl px-5 py-12 text-white/75"><h2 className="text-3xl font-black uppercase text-white">Submission agreement — draft</h2><p className="mt-4">Participation is voluntary. Storytellers retain ownership of their original material. Before video publication, a separate release will request permission to edit, publish, promote and monetize the recording. No payment, royalties or share of advertising or sponsorship revenue is owed unless separately agreed in writing. Submission does not guarantee selection. Do not submit material you lack permission to share. YouTube does not sponsor or administer this project; subscribing is optional.</p><h3 className="mt-6 text-xl font-bold text-white">Privacy and messaging — draft</h3><p className="mt-2">Email is used to respond to submissions and send requested updates. SMS is not enabled in this preview. If introduced, SMS will require separate optional consent, disclose message frequency and rates, provide STOP and HELP instructions, and prohibit sharing mobile opt-in information for third-party marketing.</p><p className="mt-4 text-sm text-[#ff9f62]">Draft for owner and legal review; not final contest rules or a publication release.</p></section><footer className="border-t border-white/10 px-5 py-8 text-center text-xs uppercase tracking-widest text-white/40">© {new Date().getFullYear()} GenX YurStory · Built on the Blue Woods Brands platform</footer>
       </div>
     </main>
   );
