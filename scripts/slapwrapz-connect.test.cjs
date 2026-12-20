@@ -41,7 +41,7 @@ test('owner link order survives reads, malformed entries are ignored, and blank 
 });
 
 test('migration gives anonymous visitors projection access only and filters disabled links', () => {
-  const sql = fs.readFileSync('supabase/migrations/20261220165341_slapwrapz_connect_settings.sql', 'utf8');
+  const sql = fs.readFileSync('supabase/migrations/20261220165504_slapwrapz_connect_settings.sql', 'utf8');
   assert.match(sql, /enable row level security/i);
   assert.match(sql, /revoke all on public\.bwb_connect_settings from public, anon, authenticated/i);
   assert.match(sql, /with check \(\(select bwb_private\.is_podcast_owner\(\)\)\)/i);
