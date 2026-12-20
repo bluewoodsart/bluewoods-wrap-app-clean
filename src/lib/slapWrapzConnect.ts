@@ -1,9 +1,10 @@
 export const connectPath = '/connect';
 export const connectUrl = 'https://www.slapwrapz.com/connect';
 export const connectChannels = [
-  { id: 'whatsapp', label: 'WhatsApp', detail: 'Message the shop', example: 'https://wa.me/1…' },
   { id: 'tiktok', label: 'TikTok', detail: 'Watch what we’re working on', example: 'https://www.tiktok.com/@…' },
-  { id: 'facebook', label: 'Facebook', detail: 'See recent projects and updates', example: 'https://www.facebook.com/…' },
+  { id: 'facebook', label: 'Blue Woods Brands Facebook', detail: 'See recent projects and updates', example: 'https://www.facebook.com/…' },
+  { id: 'pressplay-tiktok', label: 'Press Play TikTok', detail: 'Watch clips from Press Play', example: 'https://www.tiktok.com/@…' },
+  { id: 'whatsapp', label: 'WhatsApp', detail: 'Message the shop', example: 'https://wa.me/1…' },
   { id: 'youtube', label: 'YouTube', detail: 'More from Blue Woods', example: 'https://www.youtube.com/@…' },
 ] as const;
 
@@ -32,6 +33,7 @@ export function displayConnectPhone(phone: string) {
 const hosts: Record<Channel, string[]> = {
   whatsapp: ['wa.me', 'api.whatsapp.com'],
   tiktok: ['www.tiktok.com', 'tiktok.com', 'vm.tiktok.com'],
+  'pressplay-tiktok': ['www.tiktok.com', 'tiktok.com', 'vm.tiktok.com'],
   facebook: ['www.facebook.com', 'facebook.com', 'm.facebook.com', 'fb.com'],
   youtube: ['www.youtube.com', 'youtube.com', 'm.youtube.com'],
 };
@@ -69,4 +71,14 @@ export function buildConnectVCard(phone: string) {
   const number = normalizeConnectPhone(phone);
   if (!number) throw new Error('A valid public business number is required.');
   return ['BEGIN:VCARD', 'VERSION:3.0', 'N:;Ashley;;;', 'FN:Ashley at SlapWrapz', 'ORG:SlapWrapz', 'TEL;TYPE=WORK,VOICE:' + number, 'URL:' + connectUrl, 'END:VCARD', ''].join('\r\n');
+}
+
+
+const instagramPlaceholder = { id: 'instagram-placeholder' } as const;
+const featuredChannels: Channel[] = ['tiktok', 'facebook', 'pressplay-tiktok'];
+
+export function connectPublicRows(saved: ConnectLink[]) {
+  const links = saved.filter(link => link.enabled);
+  const afterFeatured = links.reduce((last, link, index) => featuredChannels.includes(link.id) ? index + 1 : last, 0);
+  return [...links.slice(0, afterFeatured), instagramPlaceholder, ...links.slice(afterFeatured)];
 }
