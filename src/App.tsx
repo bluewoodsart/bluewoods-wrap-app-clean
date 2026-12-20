@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { useEffect } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
+import SlapWrapzConnect from "./pages/SlapWrapzConnect";
 import Index from "./pages/Index";
 import ServiceQuote from "./pages/ServiceQuote";
 import RouteSeo from "./components/RouteSeo";
@@ -108,6 +109,7 @@ const App = () => {
           <BrowserRouter>
             <RouteSeo />
             <Routes>
+              <Route path="/connect" element={<SlapWrapzConnect />} />
               <Route path="/service-quote" element={<ServiceQuote />} />
               <Route path="/" element={<RootRoute isPreviewMode={isPreviewMode} />} />
               <Route path="/trapstar" element={<BrandChannelLanding channel={trapstarChannel} />} />

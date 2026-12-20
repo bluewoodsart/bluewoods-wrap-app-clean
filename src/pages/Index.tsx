@@ -84,15 +84,16 @@ const Index: React.FC<IndexProps> = () => {
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-slate-900">
       <header className="border-b border-slate-200">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 md:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 md:px-8">
           <Link to="/" className="flex items-center gap-3">
             <img src="/favicon/favicon1.png" alt="" className="h-10 w-10 object-contain" />
             <div><p className="text-xl font-black tracking-tight">SlapWrapz</p><p className="text-xs text-slate-600">by Blue Woods Brands</p></div>
           </Link>
-          <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm font-semibold">
+          <nav aria-label="Main navigation" className="flex items-center gap-3 sm:gap-5 text-sm font-semibold">
             <a href="#services" className="text-slate-700 hover:text-cyan-800">Services</a>
+            <Link to="/connect" className="font-bold text-cyan-800 hover:underline">Connect</Link>
             <Link to="/admin" className="hidden text-slate-600 hover:text-cyan-800 sm:block">Login</Link>
-            <Link to="/login?redirect=/rep" className="text-slate-600 hover:text-cyan-800">Rep portal</Link>
+            <Link to="/login?redirect=/rep" className="whitespace-nowrap text-slate-600 hover:text-cyan-800">Rep portal</Link>
           </nav>
         </div>
       </header>

@@ -26,6 +26,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import SeoExecutionBoard from '@/components/admin/SeoExecutionBoard';
+import { SlapWrapzConnectSettings } from '@/components/admin/SlapWrapzConnectSettings';
 import ServicePageMediaManager from '@/components/admin/ServicePageMediaManager';
 import SocialChannelDirectory from '@/components/admin/SocialChannelDirectory';
 import { useBwbTheme } from '@/components/bwb/useBwbTheme';
@@ -484,6 +485,7 @@ const BlueWoodsMarketingWorkspace = ({ initialSection = 'master-front-end', admi
         <div className="space-y-5">
           <SectionTitle eyebrow={section.eyebrow} title={section.title} description={section.description} />
           <WrapPortfolioLibrary />
+          {canReviewPodcastSubmissions && <SlapWrapzConnectSettings />}
           <ServicePageMediaManager />
           <SeoExecutionBoard adminUserId={adminUserId} />
         </div>

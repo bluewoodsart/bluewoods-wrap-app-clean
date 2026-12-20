@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 const origin = 'https://www.slapwrapz.com';
 const pages: Record<string, [string, string]> = {
   '/': ['Vehicle Wraps, Banners & Signs in Fayetteville, GA | SlapWrapz', 'SlapWrapz creates vehicle wraps, banners, magnets, stickers, signs, and window graphics in Fayetteville, Georgia. Share your project and request a custom quote.'],
+  '/connect': ['SlapWrapz Connect | Call, Save Contact & Get a Quote', 'Connect with SlapWrapz in Fayetteville, Georgia. Save the shop number, request a quote, or find our social channels.'],
   '/wraps': ['Request a Vehicle Wrap Quote | SlapWrapz', 'Tell SlapWrapz about your vehicle, coverage, and project goals to start a custom vehicle wrap quote.'],
   '/wraps/full': ['Start Your Vehicle Wrap Project | SlapWrapz', 'Send vehicle photos, logos, artwork, and project details for a complete SlapWrapz wrap project review.'],
   '/banners': ['Request a Custom Banner Quote | SlapWrapz', 'Share your banner dimensions, quantity, artwork, event date, and finishing needs with SlapWrapz.'],
