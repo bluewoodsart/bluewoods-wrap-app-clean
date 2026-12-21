@@ -2,7 +2,6 @@ import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight, Clapperboard, Headphones, Mic2, Play, Radio, Send, Trophy, Vote } from "lucide-react";
 import StoryDictation from "@/components/StoryDictation";
 import GenXZoneIntro from "@/components/GenXZoneIntro";
-import { supabase } from "@/lib/supabase";
 
 type Status = "idle" | "saving" | "success" | "error";
 const promoVideo = import.meta.env.VITE_GENX_PROMO_VIDEO_URL as string | undefined;
@@ -48,6 +47,7 @@ export default function GenXYurStory() {
   const [permission, setPermission] = useState(false);
   const [dictating, setDictating] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<Status>("idle");
+  const [confirmation, setConfirmation] = useState<string>("");
   const [submitError, setSubmitError] = useState("");
 
 
@@ -63,12 +63,20 @@ export default function GenXYurStory() {
     }
     setSubmitStatus("saving");
     setSubmitError("");
+    setConfirmation("");
     try {
-      const { error } = await supabase.from("genx_story_submission_preview").insert({
-        name: name.trim(), email: email.trim().toLowerCase(), title: storyTitle.trim(),
-        story: story.trim(), story_doorway: storyDoorway, hero_name: storyDoorway === "hero" ? heroName.trim() : null, agreement_accepted: permission, agreement_version: AGREEMENT_VERSION
+      const response = await fetch("/api/send-video-instruction-notification", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "genx-preview-story", name: name.trim(), email: email.trim().toLowerCase(), title: storyTitle.trim(),
+          story: story.trim(), story_doorway: storyDoorway, hero_name: storyDoorway === "hero" ? heroName.trim() : null, agreement_accepted: permission, agreement_version: AGREEMENT_VERSION })
       });
-      if (error) throw error;
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setSubmitError(typeof result.error === "string" ? result.error : "Your story was not confirmed as saved. Please try again.");
+        setSubmitStatus("error");
+        return;
+      }
+      setConfirmation(result.confirmation);
       setSubmitStatus("success");
       setName(""); setEmail(""); setStoryTitle(""); setStory(""); setHeroName(""); setPermission(false);
     } catch {
@@ -210,7 +218,7 @@ export default function GenXYurStory() {
           <div className="rounded-xl border border-white/15 bg-[#19151a] p-6 shadow-xl sm:p-9">
             <h3 className="text-2xl font-black uppercase italic">{storyDoorway === "hero" ? "Tell my hero story" : "Tell my Gen X story"}</h3>
             <p className="mt-2 text-sm text-white/55">Born between 1965 and 1980? Type or dictate a short introduction. No account required. Use test information in this preview; video submissions will follow.</p>
-            {submitStatus === "success" ? <div role="status" className="mt-7 rounded-md border border-emerald-600/50 bg-emerald-900/20 p-5 text-emerald-200">Test story received! Your story and agreement acceptance were saved successfully. You can submit another test below.</div> : null}
+            {submitStatus === "success" ? <div role="status" className="mt-7 rounded-md border border-emerald-600/50 bg-emerald-900/20 p-5 text-emerald-200"><strong className="block text-base">Test story received!</strong><p className="mt-1">Your story and agreement acceptance were saved successfully.</p><p className="mt-2">{confirmation === "accepted" ? "A confirmation email was accepted by our email service. Check your inbox and spam folder." : confirmation === "restricted" ? "Email is limited to approved owner test addresses in this preview." : "The confirmation email could not be sent. Your story is saved; please do not submit it again just to get an email."}</p></div> : null}
             <form onSubmit={submitStory} className="mt-7 grid gap-5"><fieldset disabled={submitStatus === "saving"} className="grid min-w-0 gap-5"><fieldset className="min-w-0"><legend className="mb-2 text-sm font-bold">Story type</legend><div className="flex flex-wrap gap-3"><label className="flex items-center gap-2 rounded-md border border-white/20 px-3 py-2 text-sm"><input type="radio" name="story-doorway" checked={storyDoorway === "general"} onChange={()=>setStoryDoorway("general")} className="accent-[#ed3832]" /> My Gen X story</label><label className="flex items-center gap-2 rounded-md border border-[#ffc179]/40 px-3 py-2 text-sm"><input type="radio" name="story-doorway" checked={storyDoorway === "hero"} onChange={()=>setStoryDoorway("hero")} className="accent-[#ffc179]" /> My hero story</label></div></fieldset>
               <div className="grid gap-5 sm:grid-cols-2">
                 <label className="text-sm font-bold">Your name<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="What should we call you?" className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /></label>
@@ -223,7 +231,7 @@ export default function GenXYurStory() {
               
               {submitStatus === "error" && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
               <button disabled={submitStatus === "saving" || dictating} type="submit" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ed3832] px-6 py-4 font-black uppercase tracking-wide text-white transition enabled:hover:bg-[#ff554f] disabled:cursor-not-allowed disabled:opacity-50">{submitStatus === "saving" ? "Sending..." : "Submit test story"}<Send size={18}/></button>
-              <p className="text-xs text-white/60">An on-screen receipt will appear after saving. No email or SMS is sent in this preview.</p>
+              <p className="text-xs text-white/60">An on-screen receipt appears after saving. Confirmation emails are limited to approved owner test addresses. No SMS is sent.</p>
             </fieldset></form>
           </div>
         </section>
