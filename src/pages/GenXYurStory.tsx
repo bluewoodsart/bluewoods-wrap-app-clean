@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight, Clapperboard, Headphones, Mic2, Play, Radio, Send, Trophy, Vote } from "lucide-react";
 import StoryDictation from "@/components/StoryDictation";
 import GenXZoneIntro from "@/components/GenXZoneIntro";
+import GenXWinnerResults from "@/components/GenXWinnerResults";
 
 type Status = "idle" | "saving" | "success" | "error";
 const promoVideo = import.meta.env.VITE_GENX_PROMO_VIDEO_URL as string | undefined;
@@ -85,7 +86,10 @@ export default function GenXYurStory() {
     }
   }
 
-  if (new URLSearchParams(window.location.search).get("view") === "agreement") return <AgreementPage />;
+  const view = new URLSearchParams(window.location.search).get("view");
+  if (view === "agreement") return <AgreementPage />;
+  if (view === "winner-results") return <GenXWinnerResults mode="request" />;
+  if (view === "confirm-winner-results") return <GenXWinnerResults mode="confirm" />;
 
   return (
     <main className="min-h-screen bg-[#0a090d] text-[#f5efe5] selection:bg-[#ed3c35] selection:text-white">

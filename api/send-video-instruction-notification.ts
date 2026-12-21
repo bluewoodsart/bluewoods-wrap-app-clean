@@ -1,5 +1,6 @@
 import { request } from 'node:https';
 import { submitGenXPreviewStory } from '../server/genx-preview-story.js';
+import { handleGenXResultsOptIn } from '../server/genx-preview-results.js';
 import { analyzeBusinessCardBoard } from '../server/analyze-business-card-board.js';
 
 const RESEND_API_URL = new URL('https://api.resend.com/emails');
@@ -82,6 +83,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const mode = typeof req.body === 'string' ? JSON.parse(req.body)?.mode : (req.body as { mode?: string } | null)?.mode;
   if (mode === 'business-card-board') return analyzeBusinessCardBoard(req, res);
   if (mode === 'genx-preview-story') return submitGenXPreviewStory(req, res);
+  if (mode === 'genx-preview-results') return handleGenXResultsOptIn(req, res);
 
   const apiKey = process.env.RESEND_API_KEY;
   const supabaseUrl = process.env.VITE_SUPABASE_URL?.replace(/\/$/, '');
