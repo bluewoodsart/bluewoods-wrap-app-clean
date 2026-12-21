@@ -1,14 +1,14 @@
 import type { Entry } from './momentumModel';
 export const categoryTitles = {
-  finance:'Finance',health:'Health',home:'Home & Family',legal:'Accident & Admin',
+  finance:'Finance',taxes:'Taxes',health:'Health',home:'Home & Family',legal:'Accident & Admin',
   sales:'Sales & Customers',production:'Production',media:'Marketing & Media',
   tech:'Technology & Systems',learning:'Learning',other:'Other'
 } as const;
 export type Category = keyof typeof categoryTitles;
 export type Area = 'Personal' | 'Business';
 export const allowed: Record<Area,Category[]> = {
-  Personal:['finance','health','home','legal','learning','other'],
-  Business:['finance','sales','production','media','tech','learning','other']
+  Personal:['finance','taxes','health','home','legal','learning','other'],
+  Business:['finance','taxes','sales','production','media','tech','learning','other']
 };
 export const isGoalRow = (r: Entry) => r.category.startsWith('goal:');
 export const isBacklog = (r: Entry) => !r.due_date && r.category.startsWith('backlog:');
