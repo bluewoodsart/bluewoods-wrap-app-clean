@@ -36,7 +36,7 @@ export async function submitGenXPreviewStory(req: GenXRequest, res: GenXResponse
     });
     if (!response.ok) {
       const failure = await response.json().catch(()=>({}));
-      if (failure.code === "P0001") return res.status(429).json({error:"The preview has reached its submission limit. Please try again later."});
+      if (failure.code === "P0001") return res.status(429).json({error:"The owner preview has reached its hourly submission limit. Your draft is still here. Wait for a previous test to age out, then try again."});
       console.error("GenX preview database error", response.status, failure.code);
       return res.status(502).json({error:"Your story was not confirmed as saved."});
     }

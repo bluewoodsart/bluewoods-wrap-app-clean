@@ -3,10 +3,14 @@ import { ArrowRight, Clapperboard, Headphones, Mic2, Play, Radio, Send, Trophy, 
 import StoryDictation from "@/components/StoryDictation";
 import GenXZoneIntro from "@/components/GenXZoneIntro";
 import GenXWinnerResults from "@/components/GenXWinnerResults";
+import { joinSpeechText } from "@/lib/genx-dictation-transcript.js";
 
 type Status = "idle" | "saving" | "success" | "error";
 const promoVideo = import.meta.env.VITE_GENX_PROMO_VIDEO_URL as string | undefined;
 const AGREEMENT_VERSION = "genx-intake-preview-v1-2026-12-21";
+const STORY_LIMIT = 8000;
+const DRAFT_KEY = "genx-owner-preview-story-draft-v1";
+function restoreDraft() { try { return (sessionStorage.getItem(DRAFT_KEY) || "").slice(0, STORY_LIMIT); } catch { return ""; } }
 const agreement = [
   [
     "Voluntary participation",
@@ -42,7 +46,9 @@ export default function GenXYurStory() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [storyTitle, setStoryTitle] = useState("");
-  const [story, setStory] = useState("");
+  const [story, setStory] = useState(restoreDraft);
+  const [interimStory, setInterimStory] = useState("");
+  const visibleStory = joinSpeechText(story, interimStory, STORY_LIMIT);
   const [storyDoorway, setStoryDoorway] = useState<"general" | "hero">("general");
   const [heroName, setHeroName] = useState("");
   const [permission, setPermission] = useState(false);
@@ -52,14 +58,24 @@ export default function GenXYurStory() {
   const [submitError, setSubmitError] = useState("");
 
 
+  useEffect(() => { try { if (visibleStory) sessionStorage.setItem(DRAFT_KEY, visibleStory); else sessionStorage.removeItem(DRAFT_KEY); } catch { /* Storage can be disabled. */ } }, [visibleStory]);
   useEffect(() => { const previous = document.title; document.title = "GenX YurStory | Every Legend Has a Story"; return () => { document.title = previous; }; }, []);
 
   async function submitStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitStatus === "saving" || dictating) return;
-    if (!permission || !name.trim() || !email.trim() || !storyTitle.trim() || story.trim().length < 40 || (storyDoorway === "hero" && !heroName.trim())) {
-      setSubmitError("Please complete every required field and accept the submission agreement.");
+    if (submitStatus === "saving") return;
+    const issues: string[] = [];
+    if (dictating) issues.push("Press Stop dictation and wait for your words to finish before submitting. Your text is still here.");
+    if (!name.trim()) issues.push("Enter your name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.trim().length > 254) issues.push("Enter a valid email address.");
+    if (!storyTitle.trim()) issues.push("Enter a short story headline.");
+    if (storyDoorway === "hero" && !heroName.trim()) issues.push("Enter your hero's name.");
+    if (visibleStory.trim().length < 40) issues.push("Tell us a little more: the story needs at least 40 characters.");
+    if (!permission) issues.push("Check the submission agreement.");
+    if (issues.length) {
+      setSubmitError(issues.join(" "));
       setSubmitStatus("error");
+      requestAnimationFrame(()=>document.getElementById("genx-submission-error")?.scrollIntoView({block:"nearest"}));
       return;
     }
     setSubmitStatus("saving");
@@ -69,7 +85,7 @@ export default function GenXYurStory() {
       const response = await fetch("/api/send-video-instruction-notification", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "genx-preview-story", name: name.trim(), email: email.trim().toLowerCase(), title: storyTitle.trim(),
-          story: story.trim(), story_doorway: storyDoorway, hero_name: storyDoorway === "hero" ? heroName.trim() : null, agreement_accepted: permission, agreement_version: AGREEMENT_VERSION })
+          story: visibleStory.trim(), story_doorway: storyDoorway, hero_name: storyDoorway === "hero" ? heroName.trim() : null, agreement_accepted: permission, agreement_version: AGREEMENT_VERSION })
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
@@ -79,7 +95,8 @@ export default function GenXYurStory() {
       }
       setConfirmation(result.confirmation);
       setSubmitStatus("success");
-      setName(""); setEmail(""); setStoryTitle(""); setStory(""); setHeroName(""); setPermission(false);
+      setName(""); setEmail(""); setStoryTitle(""); setStory(""); setInterimStory(""); setHeroName(""); setPermission(false);
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* Storage can be disabled. */ }
     } catch {
       setSubmitError("Your story was not confirmed as saved. Please try again.");
       setSubmitStatus("error");
@@ -223,18 +240,18 @@ export default function GenXYurStory() {
             <h3 className="text-2xl font-black uppercase italic">{storyDoorway === "hero" ? "Tell my hero story" : "Tell my Gen X story"}</h3>
             <p className="mt-2 text-sm text-white/55">Born between 1965 and 1980? Type or dictate a short introduction. No account required. Use test information in this preview; video submissions will follow.</p>
             {submitStatus === "success" ? <div role="status" className="mt-7 rounded-md border border-emerald-600/50 bg-emerald-900/20 p-5 text-emerald-200"><strong className="block text-base">Test story received!</strong><p className="mt-1">Your story and agreement acceptance were saved successfully.</p><p className="mt-2">{confirmation === "accepted" ? "A confirmation email was accepted by our email service. Check your inbox and spam folder." : confirmation === "restricted" ? "Email is limited to approved owner test addresses in this preview." : "The confirmation email could not be sent. Your story is saved; please do not submit it again just to get an email."}</p></div> : null}
-            <form onSubmit={submitStory} className="mt-7 grid gap-5"><fieldset disabled={submitStatus === "saving"} className="grid min-w-0 gap-5"><fieldset className="min-w-0"><legend className="mb-2 text-sm font-bold">Story type</legend><div className="flex flex-wrap gap-3"><label className="flex items-center gap-2 rounded-md border border-white/20 px-3 py-2 text-sm"><input type="radio" name="story-doorway" checked={storyDoorway === "general"} onChange={()=>setStoryDoorway("general")} className="accent-[#ed3832]" /> My Gen X story</label><label className="flex items-center gap-2 rounded-md border border-[#ffc179]/40 px-3 py-2 text-sm"><input type="radio" name="story-doorway" checked={storyDoorway === "hero"} onChange={()=>setStoryDoorway("hero")} className="accent-[#ffc179]" /> My hero story</label></div></fieldset>
+            <form noValidate onSubmit={submitStory} className="mt-7 grid gap-5"><fieldset disabled={submitStatus === "saving"} className="grid min-w-0 gap-5"><fieldset className="min-w-0"><legend className="mb-2 text-sm font-bold">Story type</legend><div className="flex flex-wrap gap-3"><label className="flex items-center gap-2 rounded-md border border-white/20 px-3 py-2 text-sm"><input type="radio" name="story-doorway" checked={storyDoorway === "general"} onChange={()=>setStoryDoorway("general")} className="accent-[#ed3832]" /> My Gen X story</label><label className="flex items-center gap-2 rounded-md border border-[#ffc179]/40 px-3 py-2 text-sm"><input type="radio" name="story-doorway" checked={storyDoorway === "hero"} onChange={()=>setStoryDoorway("hero")} className="accent-[#ffc179]" /> My hero story</label></div></fieldset>
               <div className="grid gap-5 sm:grid-cols-2">
                 <label className="text-sm font-bold">Your name<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="What should we call you?" className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /></label>
                 <label className="text-sm font-bold">Email address<input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /></label>
               </div>
               {storyDoorway === "hero" && <div className="rounded-lg border border-[#ffc179]/30 bg-[#2a1e1e] p-4"><label className="text-sm font-bold text-[#ffd9ac]">Who's your hero?<input required maxLength={140} value={heroName} onChange={e=>setHeroName(e.target.value)} placeholder="Their name or how you knew them" className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ffc179]" /></label><p className="mt-2 text-xs text-white/65">What did they do that inspired you? How did they influence your life? Share your memory, not private contact information.</p></div>}
               <label className="text-sm font-bold">Your story's headline<input required maxLength={140} value={storyTitle} onChange={e=>setStoryTitle(e.target.value)} placeholder="The summer that changed everything..." className="mt-2 w-full rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /></label>
-              <div><label className="text-sm font-bold" htmlFor="genx-story-text">Tell us what happened</label><StoryDictation onTranscript={text=>setStory(current=>(current ? current.trimEnd()+" "+text : text).slice(0,8000))} onListeningChange={setDictating} /><textarea id="genx-story-text" required minLength={40} maxLength={8000} rows={6} value={story} onChange={e=>setStory(e.target.value)} placeholder={storyDoorway === "hero" ? "Who inspired you? Tell us the moment and how it changed your life..." : "Set the scene, tell us the moment, and what you learned..."} className="mt-2 w-full resize-y rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /><span className="mt-1 block text-right text-xs font-normal text-white/45">{story.length} / 8000 characters (minimum 40)</span></div>
+              <div><label className="text-sm font-bold" htmlFor="genx-story-text">Tell us what happened</label><StoryDictation onTranscript={text=>setStory(current=>joinSpeechText(current,text,STORY_LIMIT))} onInterim={setInterimStory} onListeningChange={setDictating} limitReached={visibleStory.length >= STORY_LIMIT} /><textarea id="genx-story-text" required minLength={40} maxLength={8000} rows={8} value={visibleStory} readOnly={dictating} onChange={e=>setStory(e.target.value)} placeholder={storyDoorway === "hero" ? "Who inspired you? Tell us the moment and how it changed your life..." : "Set the scene, tell us the moment, and what you learned..."} className="mt-2 w-full resize-y rounded-md border border-white/20 bg-[#0d0b10] p-3 text-white outline-none focus:border-[#ed3832]" /><span className="mt-1 block text-right text-xs font-normal text-white/45">{visibleStory.length} / 8000 characters (minimum 40)</span>{visibleStory.length >= STORY_LIMIT && <p role="status" className="mt-2 text-sm font-bold text-[#ffb0a8]">You've reached the 8,000-character introduction limit. Shorten this draft or include the remaining details during the follow-up.</p>}{dictating && <p className="mt-1 text-sm text-white/70">Words appear as you speak. Stop dictation to edit them.</p>}<div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-white/55">Draft text remains in this browser tab, when supported, until you submit or clear it.</p>{visibleStory && !dictating && <button type="button" onClick={()=>{if(window.confirm("Clear your unsent story draft?")){setStory("");setInterimStory("");}}} className="text-xs font-bold text-[#ffb0a8] underline">Clear draft</button>}</div></div>
               <div className="rounded-lg border border-white/20 bg-[#100e14] p-4"><h4 className="font-bold text-white">Before you submit</h4><p className="mt-2 text-sm leading-relaxed text-white/75">Participation is voluntary. You retain ownership. No payment, royalties or advertising revenue share is owed unless separately agreed in writing. We'll seek separate permission before publication.</p><a href={agreementHref} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-bold text-[#ff8a83] underline">Read the full submission agreement &amp; privacy notice (opens in a new tab)</a><label className="mt-4 flex items-start gap-3 text-sm text-white/90"><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)} required className="mt-1 accent-[#ed3832]" /><span>I have read and agree to the submission agreement, including the no-compensation provision, and consent to contact about my story.</span></label></div>
               
-              {submitStatus === "error" && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
-              <button disabled={submitStatus === "saving" || dictating} type="submit" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ed3832] px-6 py-4 font-black uppercase tracking-wide text-white transition enabled:hover:bg-[#ff554f] disabled:cursor-not-allowed disabled:opacity-50">{submitStatus === "saving" ? "Sending..." : "Submit test story"}<Send size={18}/></button>
+              {submitStatus === "error" && <div id="genx-submission-error" role="alert" className="rounded-lg border border-[#ff8a83]/50 bg-red-950/30 p-4 text-sm font-semibold leading-relaxed text-red-200">{submitError}</div>}
+              <button disabled={submitStatus === "saving"} type="submit" className="inline-flex items-center justify-center gap-2 rounded-md bg-[#ed3832] px-6 py-4 font-black uppercase tracking-wide text-white transition enabled:hover:bg-[#ff554f] disabled:cursor-not-allowed disabled:opacity-50">{submitStatus === "saving" ? "Saving your story…" : "Submit test story"}<Send size={18}/></button>
               <p className="text-xs text-white/60">An on-screen receipt appears after saving. Confirmation emails are limited to approved owner test addresses. No SMS is sent.</p>
             </fieldset></form>
           </div>
