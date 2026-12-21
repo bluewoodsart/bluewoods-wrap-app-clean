@@ -1,0 +1,12 @@
+.story-voice-panel {
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px; width:100%;
+  border:1px solid #ed383280; border-radius:10px; background:#27171c; padding:12px 14px;
+}
+.story-voice-wave { display:flex; align-items:center; gap:3px; height:46px; flex-shrink:0; color:#ff9c90; }
+.story-voice-wave span { width:4px; min-height:4px; border-radius:999px; background:currentColor; transform:scaleY(.45); animation:story-voice-pulse 1.05s ease-in-out infinite alternate; }
+.story-voice-wave-speaking { color:#ffb5a6; }
+.story-voice-wave-speaking span { animation-duration:.55s; }
+.story-voice-wave-wait { opacity:.75; }
+.story-voice-wave-wait span { animation-duration:1.55s; }
+@keyframes story-voice-pulse { 0% {transform:scaleY(.25)} 55% {transform:scaleY(.9)} 100% {transform:scaleY(.45)} }
+@media (prefers-reduced-motion:reduce) { .story-voice-wave span {animation:none!important; transform:none} }
