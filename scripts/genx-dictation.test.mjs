@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { splitSpeechResults,joinSpeechText } from "../src/lib/genx-dictation-transcript.js";
+const part=(transcript,isFinal=false)=>({0:{transcript},isFinal});
+test("provisional words appear before final recognition",()=>{const seen=new Set();assert.deepEqual(splitSpeechResults([part("This is")],seen),{final:"",interim:"This is"});assert.deepEqual(splitSpeechResults([part("This is my story")],seen),{final:"",interim:"This is my story"});});
+test("final results are appended exactly once and partial text remains visible",()=>{const seen=new Set();assert.deepEqual(splitSpeechResults([part("First sentence",true),part("Second")],seen),{final:"First sentence",interim:"Second"});assert.deepEqual(splitSpeechResults([part("First sentence",true),part("Second sentence",true)],seen),{final:"Second sentence",interim:""});assert.deepEqual(splitSpeechResults([part("First sentence",true),part("Second sentence",true)],seen),{final:"",interim:""});});
+test("preserved interim text survives browser session restart without duplicating earlier finals",()=>{let text="";let seen=new Set();const a=splitSpeechResults([part("First part",true),part("last words")],seen);text=joinSpeechText(text,a.final);text=joinSpeechText(text,a.interim);seen=new Set();const b=splitSpeechResults([part("new session",true),part("and more")],seen);text=joinSpeechText(text,b.final);assert.equal(joinSpeechText(text,b.interim),"First part last words new session and more");});
+test("preview length limit is enforced without exceeding accepted database length",()=>{assert.equal(joinSpeechText("a".repeat(7998),"xyz").length,8000);assert.equal(joinSpeechText("My typed introduction",""),"My typed introduction");});
