@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Film, Image as ImageIcon, Loader2, Upload } from 'lucide-react';
+import { ExternalLink, Film, Image as ImageIcon, Loader2, Trash2, Upload } from 'lucide-react';
 import { Upload as TusUpload } from 'tus-js-client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
+import { removeIdeaMedia } from './podcastIdeaMediaDelete';
 
 const BUCKET = 'bwb-podcast-assets';
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -70,34 +71,58 @@ const resumableUpload = async (file: File, path: string, contentType: string, on
   });
 };
 
-const PodcastIdeaMedia = ({ ideaId, ideaTitle }: { ideaId: string; ideaTitle: string }) => {
+export const PodcastIdeaMediaTile = ({ item, canDelete, busy, deleting, onDelete }: {
+  item: IdeaMedia; canDelete: boolean; busy: boolean; deleting: boolean; onDelete: (item: IdeaMedia) => void;
+}) => (
+  <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <a href={item.signedUrl} target="_blank" rel="noreferrer" className="group relative block overflow-hidden bg-slate-950" title={displayFileName(item.name)}>
+      {item.kind === 'photo' ? (
+        <img src={item.signedUrl} alt={displayFileName(item.name)} className="h-20 w-full object-cover transition group-hover:scale-105" loading="lazy" />
+      ) : (
+        <div className="flex h-20 items-center justify-center text-white"><Film className="h-7 w-7" /><span className="ml-2 text-xs font-black">Video</span></div>
+      )}
+      <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-1 text-white"><ExternalLink className="h-3 w-3" /></span>
+    </a>
+    <p className="truncate px-2 py-1 text-xs text-slate-700" title={displayFileName(item.name)}>{displayFileName(item.name)}</p>
+    {canDelete && <Button type="button" variant="ghost" size="sm" disabled={busy} className="h-9 w-full justify-center rounded-none border-t border-slate-200 text-red-700 hover:bg-red-50 hover:text-red-800" aria-label={'Delete ' + displayFileName(item.name)} onClick={() => onDelete(item)}>
+      {deleting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}
+      {deleting ? 'Deleting…' : 'Delete'}
+    </Button>}
+  </div>
+);
+
+const PodcastIdeaMedia = ({ ideaId, ideaTitle, canDelete = false }: { ideaId: string; ideaTitle: string; canDelete?: boolean }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [media, setMedia] = useState<IdeaMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [deletingPath, setDeletingPath] = useState<string | null>(null);
+  const deletionLock = useRef(false);
+  const [showAll, setShowAll] = useState(false);
 
   const loadMedia = useCallback(async () => {
     setLoading(true);
-    const folders = [
-      { name: 'photos', kind: 'photo' as const },
-      { name: 'videos', kind: 'video' as const },
-    ];
-    const results = await Promise.all(folders.map(async ({ name, kind }) => {
-      const folder = `ideas/${ideaId}/${name}`;
-      const { data, error } = await supabase.storage.from(BUCKET).list(folder, {
-        limit: 100,
-        sortBy: { column: 'created_at', order: 'desc' },
-      });
-      if (error) throw error;
-      return Promise.all((data ?? []).filter((file) => file.id).map(async (file) => {
-        const path = `${folder}/${file.name}`;
-        const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
-        return { id: file.id || path, name: file.name, path, kind, signedUrl: signed?.signedUrl || '' };
+    try {
+      const folders = [
+        { name: 'photos', kind: 'photo' as const },
+        { name: 'videos', kind: 'video' as const },
+      ];
+      const results = await Promise.all(folders.map(async ({ name, kind }) => {
+        const folder = `ideas/${ideaId}/${name}`;
+        const { data, error } = await supabase.storage.from(BUCKET).list(folder, {
+          limit: 100,
+          sortBy: { column: 'created_at', order: 'desc' },
+        });
+        if (error) throw error;
+        return Promise.all((data ?? []).filter((file) => file.id).map(async (file) => {
+          const path = `${folder}/${file.name}`;
+          const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+          return { id: file.id || path, name: file.name, path, kind, signedUrl: signed?.signedUrl || '' };
+        }));
       }));
-    }));
-    setMedia(results.flat());
-    setLoading(false);
+      setMedia(results.flat());
+    } finally { setLoading(false); }
   }, [ideaId]);
 
   useEffect(() => {
@@ -129,6 +154,7 @@ const PodcastIdeaMedia = ({ ideaId, ideaTitle }: { ideaId: string; ideaTitle: st
   };
 
   const handleFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (deletionLock.current) return;
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     if (files.length === 0) return;
@@ -147,6 +173,26 @@ const PodcastIdeaMedia = ({ ideaId, ideaTitle }: { ideaId: string; ideaTitle: st
     }
   };
 
+  const deleteFile = async (item: IdeaMedia) => {
+    if (!canDelete || uploading || deletionLock.current) return;
+    deletionLock.current = true;
+    setDeletingPath(item.path);
+    try {
+      const removed = await removeIdeaMedia(ideaId, item, canDelete, (message) => window.confirm(message),
+        (paths) => supabase.storage.from(BUCKET).remove(paths));
+      if (!removed) return;
+      setMedia((previous) => previous.filter((entry) => entry.path !== item.path));
+      toast.success(`${displayFileName(item.name)} deleted from this idea.`);
+      try { await loadMedia(); }
+      catch { toast.error('File deleted, but the media folder could not refresh. Reload the page to check the count.'); }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'The media could not be deleted.');
+    } finally {
+      deletionLock.current = false;
+      setDeletingPath(null);
+    }
+  };
+
   const photos = media.filter((item) => item.kind === 'photo');
   const videos = media.filter((item) => item.kind === 'video');
 
@@ -161,7 +207,7 @@ const PodcastIdeaMedia = ({ ideaId, ideaTitle }: { ideaId: string; ideaTitle: st
           </div>
         </div>
         <input ref={inputRef} type="file" accept="image/*,video/*,.heic,.heif,.mov,.m4v" multiple className="hidden" onChange={(event) => void handleFiles(event)} />
-        <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading}>
+        <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading || deletingPath !== null}>
           {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
           {uploading ? `Uploading ${progress}%` : 'Add photos or videos'}
         </Button>
@@ -171,19 +217,12 @@ const PodcastIdeaMedia = ({ ideaId, ideaTitle }: { ideaId: string; ideaTitle: st
       {!loading && media.length === 0 && <p className="mt-3 rounded-lg border border-dashed border-slate-300 bg-white/70 p-3 text-xs text-slate-500">No files yet. Add field photos, interview clips, old pictures, releases, or supporting footage here.</p>}
       {!loading && media.length > 0 && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {media.slice(0, 8).map((item) => (
-            <a key={item.id} href={item.signedUrl} target="_blank" rel="noreferrer" className="group relative overflow-hidden rounded-lg border border-slate-200 bg-slate-950" title={displayFileName(item.name)}>
-              {item.kind === 'photo' ? (
-                <img src={item.signedUrl} alt={displayFileName(item.name)} className="h-20 w-full object-cover transition group-hover:scale-105" loading="lazy" />
-              ) : (
-                <div className="flex h-20 items-center justify-center text-white"><Film className="h-7 w-7" /><span className="ml-2 text-xs font-black">Video</span></div>
-              )}
-              <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-1 text-white"><ExternalLink className="h-3 w-3" /></span>
-            </a>
+          {(showAll ? media : media.slice(0, 8)).map((item) => (
+            <PodcastIdeaMediaTile key={item.id} item={item} canDelete={canDelete} busy={uploading || deletingPath !== null} deleting={deletingPath === item.path} onDelete={(file) => void deleteFile(file)} />
           ))}
         </div>
       )}
-      {!loading && media.length > 8 && <p className="mt-2 text-right text-[11px] font-bold text-slate-500">Showing 8 of {media.length} files</p>}
+      {!loading && media.length > 8 && <div className="mt-2 text-right"><Button type="button" variant="ghost" size="sm" onClick={() => setShowAll((value) => !value)}>{showAll ? 'Show fewer' : `Show all ${media.length} files`}</Button></div>}
     </div>
   );
 };
