@@ -137,7 +137,7 @@ const PodcastShowStudio = ({
                   </div>
                   {canReviewSubmissions && <PodcastEpisodeEditor idea={idea} onSave={onSaveEpisode} />}
                   {showInbox && <PodcastLinkedStories episodeId={idea.id} revision={storyLinksVersion} />}
-                  <PodcastIdeaMedia ideaId={idea.id} ideaTitle={idea.title} />
+                  <PodcastIdeaMedia ideaId={idea.id} ideaTitle={idea.title} canDelete={canReviewSubmissions} />
                   {canReviewSubmissions && <PodcastEpisodeTakes episodeId={idea.id} revision={takesVersion} />}
                   {canReviewSubmissions && <PodcastReleasePrep ideaId={idea.id} youtubeHandle={show.youtubeChannel?.handle} episodeTitle={idea.title} socialDestinations={socialDestinations} />}
                 </div>
