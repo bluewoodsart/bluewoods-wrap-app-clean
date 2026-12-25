@@ -1,3 +1,4 @@
+import { compactVideo } from './compactVideo';
 import { useEffect, useRef, useState } from 'react';
 import { Download, Mic2, Square, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -141,8 +142,8 @@ export default function PodcastRecordingRoom({ episodes, episodeId, onEpisodeCha
 
   function importTake(file: File, mode: Mode) {
     if (!episodeId || !name.trim()) return;
-    if (!normalizeTakeMime(file.type, mode, file.name) || !file.size || file.size > takeUploadLimit) {
-      setError('Choose a supported audio or video file up to 50 MB.'); return;
+    if (!normalizeTakeMime(file.type, mode, file.name) || !file.size || (mode === 'audio' && file.size > takeUploadLimit)) {
+      setError('Choose a supported video or an audio file up to 50 MB.'); return;
     }
     if (take && savedId !== take.id && !window.confirm('Replace the take that has not been saved to an episode?')) return;
     if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
@@ -156,12 +157,30 @@ export default function PodcastRecordingRoom({ episodes, episodeId, onEpisodeCha
     if (!take || saving || savedId === take.id) return;
     setSaving(true); setError(''); setNotice('');
     try {
-      await savePodcastTake({ ...take, kind: take.mode });
+      let { blob, filename } = take;
+      if (take.mode === 'video' && blob.size > takeUploadLimit) {
+        try {
+          const copy = await compactVideo(new File([blob], filename, { type: blob.type }), takeUploadLimit,
+            percent => { if (owner.current) setNotice(`Compressing video ${percent}%`); });
+          if (copy.size > takeUploadLimit) throw new Error('Too large');
+          blob = copy;
+          filename = copy.name;
+        } catch {
+          if (owner.current) {
+            setNotice('');
+            setError('Could not compress this video below 50 MB. Try a shorter MP4. Your original is unchanged.');
+          }
+          return;
+        }
+        if (!owner.current) return;
+        setNotice('Saving compressed copy...');
+      }
+      await savePodcastTake({ ...take, blob, filename, kind: take.mode });
       if (!owner.current) return;
       setSavedId(take.id);
       setNotice('Saved to the episode. Nothing was published.');
       onSaved();
-    } catch { if (owner.current) setError('Could not save this take. Keep the tab open and retry, or download a backup.'); }
+    } catch { if (owner.current) { setNotice(''); setError('Could not save this take. Keep the tab open and retry, or download a backup.'); } }
     finally { if (owner.current) setSaving(false); }
   }
 

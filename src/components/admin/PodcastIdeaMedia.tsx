@@ -4,6 +4,7 @@ import { Upload as TusUpload } from 'tus-js-client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
+import { compactVideo } from './compactVideo';
 import { removeIdeaMedia } from './podcastIdeaMediaDelete';
 
 const BUCKET = 'bwb-podcast-assets';
@@ -96,6 +97,7 @@ const PodcastIdeaMedia = ({ ideaId, ideaTitle, canDelete = false }: { ideaId: st
   const [media, setMedia] = useState<IdeaMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [compressing, setCompressing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [deletingPath, setDeletingPath] = useState<string | null>(null);
   const deletionLock = useRef(false);
@@ -132,10 +134,27 @@ const PodcastIdeaMedia = ({ ideaId, ideaTitle, canDelete = false }: { ideaId: st
     });
   }, [ideaTitle, loadMedia]);
 
-  const uploadFile = async (file: File) => {
-    const contentType = mediaTypeForFile(file);
+  const uploadFile = async (original: File) => {
+    let file = original;
+    let contentType = mediaTypeForFile(file);
     if (!contentType) throw new Error(`${file.name} is not a supported photo or video.`);
-    if (file.size > MAX_FILE_SIZE) throw new Error(`${file.name} is larger than the current 50 MB Supabase limit.`);
+    setProgress(0);
+    if (contentType.startsWith('video/') && file.size > RESUMABLE_THRESHOLD) {
+      setCompressing(true);
+      try {
+        file = await compactVideo(original, MAX_FILE_SIZE, setProgress);
+        if (file !== original) contentType = file.type;
+      } catch (error) {
+        if (original.size > MAX_FILE_SIZE) {
+          throw new Error(`Could not fit ${original.name} into 50 MB. Try a shorter MP4. ${error instanceof Error ? error.message : ''}`);
+        }
+        toast.info('Compression unavailable. Uploading the original within the size limit.');
+      } finally {
+        setCompressing(false);
+        setProgress(0);
+      }
+    }
+    if (file.size > MAX_FILE_SIZE) throw new Error(`${file.name} still exceeds 50 MB. Choose a smaller file.`);
 
     const kind = contentType.startsWith('video/') ? 'videos' : 'photos';
     const path = `ideas/${ideaId}/${kind}/${crypto.randomUUID()}-${cleanFileName(file.name) || 'media-file'}`;
@@ -209,7 +228,7 @@ const PodcastIdeaMedia = ({ ideaId, ideaTitle, canDelete = false }: { ideaId: st
         <input ref={inputRef} type="file" accept="image/*,video/*,.heic,.heif,.mov,.m4v" multiple className="hidden" onChange={(event) => void handleFiles(event)} />
         <Button size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading || deletingPath !== null}>
           {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-          {uploading ? `Uploading ${progress}%` : 'Add photos or videos'}
+          {uploading ? `${compressing ? 'Compressing' : 'Uploading'} ${progress}%` : 'Add photos or videos'}
         </Button>
       </div>
 
