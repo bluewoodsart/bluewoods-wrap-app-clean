@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Film, Image as ImageIcon, Loader2, Trash2, Upload } from 'lucide-react';
+import { Film, Image as ImageIcon, Loader2, Maximize2, Trash2, Upload } from 'lucide-react';
 import { Upload as TusUpload } from 'tus-js-client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/lib/supabase';
 import { compactVideo } from './compactVideo';
 import { removeIdeaMedia } from './podcastIdeaMediaDelete';
@@ -76,14 +77,32 @@ export const PodcastIdeaMediaTile = ({ item, canDelete, busy, deleting, onDelete
   item: IdeaMedia; canDelete: boolean; busy: boolean; deleting: boolean; onDelete: (item: IdeaMedia) => void;
 }) => (
   <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
-    <a href={item.signedUrl} target="_blank" rel="noreferrer" className="group relative block overflow-hidden bg-slate-950" title={displayFileName(item.name)}>
-      {item.kind === 'photo' ? (
-        <img src={item.signedUrl} alt={displayFileName(item.name)} className="h-20 w-full object-cover transition group-hover:scale-105" loading="lazy" />
-      ) : (
-        <div className="flex h-20 items-center justify-center text-white"><Film className="h-7 w-7" /><span className="ml-2 text-xs font-black">Video</span></div>
-      )}
-      <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-1 text-white"><ExternalLink className="h-3 w-3" /></span>
-    </a>
+    <Dialog>
+      <DialogTrigger asChild>
+        <button type="button" disabled={!item.signedUrl} className="group relative block w-full overflow-hidden bg-slate-950 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-500 disabled:opacity-60" aria-label={'Preview ' + displayFileName(item.name)} title={displayFileName(item.name)}>
+          {item.kind === 'photo' ? (
+            <img src={item.signedUrl || undefined} alt={displayFileName(item.name)} className="h-20 w-full object-cover transition group-hover:scale-105" loading="lazy" />
+          ) : (
+            <div className="flex h-20 items-center justify-center text-white"><Film className="h-7 w-7" /><span className="ml-2 text-xs font-black">Video</span></div>
+          )}
+          <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-1 text-white" aria-hidden="true"><Maximize2 className="h-3 w-3" /></span>
+        </button>
+      </DialogTrigger>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto rounded-xl p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle className="break-all pr-8">{displayFileName(item.name)}</DialogTitle>
+          <DialogDescription>Preview this file without leaving your episode.</DialogDescription>
+        </DialogHeader>
+        {item.kind === 'video' ? (
+          <video key={item.path} src={item.signedUrl} controls playsInline preload="metadata" className="max-h-[60dvh] w-full rounded-lg bg-slate-950 object-contain" aria-label={displayFileName(item.name)} />
+        ) : (
+          <img src={item.signedUrl} alt={displayFileName(item.name)} className="max-h-[60dvh] w-full rounded-lg bg-slate-950 object-contain" />
+        )}
+        <DialogClose asChild>
+          <Button type="button" className="w-full">Back to podcast</Button>
+        </DialogClose>
+      </DialogContent>
+    </Dialog>
     <p className="truncate px-2 py-1 text-xs text-slate-700" title={displayFileName(item.name)}>{displayFileName(item.name)}</p>
     {canDelete && <Button type="button" variant="ghost" size="sm" disabled={busy} className="h-9 w-full justify-center rounded-none border-t border-slate-200 text-red-700 hover:bg-red-50 hover:text-red-800" aria-label={'Delete ' + displayFileName(item.name)} onClick={() => onDelete(item)}>
       {deleting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}

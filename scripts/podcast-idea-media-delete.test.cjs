@@ -35,14 +35,19 @@ const { renderTile, removeIdeaMedia } = compiled.exports;
 const video = { id: 'file1', name: 'clip.mp4', path: 'ideas/episode-1/videos/clip.mp4', kind: 'video', signedUrl: 'https://fixture.invalid/video' };
 const photo = { id: 'file2', name: 'photo.png', path: 'ideas/episode-1/photos/photo.png', kind: 'photo', signedUrl: 'https://fixture.invalid/photo' };
 
-test('idea media tiles render separate open and delete controls only for owner admin', () => {
+test('idea media tiles render in-place previews and separate delete controls only for owner admin', () => {
   for (const item of [video, photo]) {
     const html = renderTile(item, true);
-    assert.match(html, /href="https:\/\/fixture\.invalid\//);
-    assert.match(html, /<\/a>.*<button[^>]*aria-label="Delete /);
+    assert.match(html, /<button[^>]*aria-label="Preview /);
+    assert.match(html, /aria-haspopup="dialog"/);
+    assert.doesNotMatch(html, /target="_blank"|href="https:\/\/fixture\.invalid\//);
+    assert.match(html, /<\/button>.*<button[^>]*aria-label="Delete /);
     assert.doesNotMatch(renderTile(item, false), /aria-label="Delete /);
     assert.match(renderTile(item, true, true), /disabled=""/);
   }
+  const mediaSource = readFileSync(path.join(__dirname, '../src/components/admin/PodcastIdeaMedia.tsx'), 'utf8');
+  assert.match(mediaSource, /<video[^>]+controls playsInline/);
+  assert.match(mediaSource, /<DialogClose asChild>[\s\S]*?Back to podcast/);
   for (const file of ['PodcastCentral.tsx', 'PodcastShowStudio.tsx']) {
     const source = readFileSync(path.join(__dirname, '../src/components/admin', file), 'utf8');
     assert.match(source, /<PodcastIdeaMedia[^>]+canDelete=\{canReviewSubmissions\}/);
